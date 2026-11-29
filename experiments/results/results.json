@@ -1,0 +1,1474 @@
+{
+  "generated_at": "2026-11-28 17:34",
+  "seed": 42,
+  "judge": {
+    "dataset": "lmsys/mt_bench_human_judgments (CC-BY-4.0), paper arXiv:2306.05685",
+    "human_votes": 3355,
+    "human_judges": 65,
+    "gpt4_verdicts": 2400,
+    "models": [
+      "alpaca-13b",
+      "claude-v1",
+      "gpt-3.5-turbo",
+      "gpt-4",
+      "llama-13b",
+      "vicuna-13b-v1.2"
+    ],
+    "gpt4_vs_human": {
+      "n_pairs": 3355,
+      "agreement_with_ties": 0.662,
+      "n_pairs_without_ties": 2129,
+      "agreement_without_ties": 0.856,
+      "cohens_kappa": 0.483
+    },
+    "human_vs_human": {
+      "n_pairs": 2368,
+      "agreement_with_ties": 0.655,
+      "n_pairs_without_ties": 1550,
+      "agreement_without_ties": 0.827,
+      "cohens_kappa": 0.47
+    },
+    "random_baseline": {
+      "agreement_with_ties": 0.333,
+      "agreement_without_ties": 0.5,
+      "cohens_kappa": 0.0
+    },
+    "position_bias": {
+      "gpt4_verdicts_judged_in_both_orders": 2400,
+      "flipped_when_order_swapped": 380,
+      "flip_rate": 0.158
+    },
+    "verbosity_bias": {
+      "gpt4": {
+        "n": 1785,
+        "picked_longer_rate": 0.755
+      },
+      "humans": {
+        "n": 2559,
+        "picked_longer_rate": 0.694
+      }
+    }
+  },
+  "ratings": {
+    "dataset": "lmarena-ai/arena-human-preference-55k (Apache-2.0)",
+    "eleven_model_arena": {
+      "models": [
+        "gpt-4-1106-preview",
+        "gpt-3.5-turbo-0613",
+        "gpt-4-0613",
+        "claude-2.1",
+        "claude-instant-1",
+        "gpt-4-0314",
+        "claude-1",
+        "vicuna-33b",
+        "mixtral-8x7b-instruct-v0.1",
+        "vicuna-13b",
+        "llama-2-70b-chat"
+      ],
+      "votes_available": 13043,
+      "sample_size_curve": [
+        {
+          "votes": 33,
+          "spearman_vs_full_mean": 0.404,
+          "spearman_vs_full_min": -0.073,
+          "top3_overlap_mean": 0.53
+        },
+        {
+          "votes": 100,
+          "spearman_vs_full_mean": 0.557,
+          "spearman_vs_full_min": -0.382,
+          "top3_overlap_mean": 0.63
+        },
+        {
+          "votes": 200,
+          "spearman_vs_full_mean": 0.665,
+          "spearman_vs_full_min": 0.273,
+          "top3_overlap_mean": 0.7
+        },
+        {
+          "votes": 500,
+          "spearman_vs_full_mean": 0.791,
+          "spearman_vs_full_min": 0.655,
+          "top3_overlap_mean": 0.85
+        },
+        {
+          "votes": 1000,
+          "spearman_vs_full_mean": 0.853,
+          "spearman_vs_full_min": 0.682,
+          "top3_overlap_mean": 0.95
+        },
+        {
+          "votes": 2000,
+          "spearman_vs_full_mean": 0.935,
+          "spearman_vs_full_min": 0.836,
+          "top3_overlap_mean": 0.98
+        },
+        {
+          "votes": 5000,
+          "spearman_vs_full_mean": 0.957,
+          "spearman_vs_full_min": 0.882,
+          "top3_overlap_mean": 0.98
+        }
+      ]
+    },
+    "votes": 57477,
+    "models_total": 64,
+    "models_shown": 59,
+    "min_battles_shown": 300,
+    "tie_rate": 0.309,
+    "position_a_win_rate_excl_ties": 0.505,
+    "elo_order_sensitivity": {
+      "shuffles": 100,
+      "median_rank_spread": 27.0,
+      "max_rank_spread": 35,
+      "median_elo_swing_points": 138.0,
+      "max_elo_swing_points": 165
+    },
+    "spearman_elo_vs_bradley_terry": 0.884,
+    "bootstrap_resamples": 100,
+    "sample_size_curve": [
+      {
+        "votes": 33,
+        "spearman_vs_full_mean": 0.213,
+        "spearman_vs_full_min": -0.088,
+        "top5_overlap_mean": 0.23
+      },
+      {
+        "votes": 100,
+        "spearman_vs_full_mean": 0.354,
+        "spearman_vs_full_min": 0.104,
+        "top5_overlap_mean": 0.13
+      },
+      {
+        "votes": 300,
+        "spearman_vs_full_mean": 0.542,
+        "spearman_vs_full_min": 0.319,
+        "top5_overlap_mean": 0.27
+      },
+      {
+        "votes": 1000,
+        "spearman_vs_full_mean": 0.784,
+        "spearman_vs_full_min": 0.63,
+        "top5_overlap_mean": 0.57
+      },
+      {
+        "votes": 3000,
+        "spearman_vs_full_mean": 0.902,
+        "spearman_vs_full_min": 0.851,
+        "top5_overlap_mean": 0.75
+      },
+      {
+        "votes": 10000,
+        "spearman_vs_full_mean": 0.96,
+        "spearman_vs_full_min": 0.937,
+        "top5_overlap_mean": 0.91
+      },
+      {
+        "votes": 30000,
+        "spearman_vs_full_mean": 0.991,
+        "spearman_vs_full_min": 0.978,
+        "top5_overlap_mean": 0.88
+      }
+    ],
+    "ranking": [
+      {
+        "model": "gpt-4-1106-preview",
+        "battles": 7387,
+        "bt_score": 1211.2,
+        "bt_ci95": [
+          1201.4,
+          1218.4
+        ],
+        "bt_rank": 1,
+        "bt_rank_ci95": [
+          1,
+          2
+        ],
+        "elo_file_order": 1173,
+        "elo_rank_file_order": 3,
+        "elo_shuffle_min": 1107,
+        "elo_shuffle_max": 1337,
+        "elo_rank_shuffle_best": 1,
+        "elo_rank_shuffle_worst": 5,
+        "elo_shuffle_p5": 1141,
+        "elo_shuffle_p95": 1285
+      },
+      {
+        "model": "gpt-4-0125-preview",
+        "battles": 1160,
+        "bt_score": 1210.6,
+        "bt_ci95": [
+          1192.5,
+          1226.7
+        ],
+        "bt_rank": 2,
+        "bt_rank_ci95": [
+          1,
+          2
+        ],
+        "elo_file_order": 1246,
+        "elo_rank_file_order": 1,
+        "elo_shuffle_min": 1107,
+        "elo_shuffle_max": 1317,
+        "elo_rank_shuffle_best": 1,
+        "elo_rank_shuffle_worst": 4,
+        "elo_shuffle_p5": 1141,
+        "elo_shuffle_p95": 1298
+      },
+      {
+        "model": "gpt-4-0314",
+        "battles": 4122,
+        "bt_score": 1139.0,
+        "bt_ci95": [
+          1128.3,
+          1148.5
+        ],
+        "bt_rank": 3,
+        "bt_rank_ci95": [
+          3,
+          3
+        ],
+        "elo_file_order": 1131,
+        "elo_rank_file_order": 4,
+        "elo_shuffle_min": 1006,
+        "elo_shuffle_max": 1243,
+        "elo_rank_shuffle_best": 2,
+        "elo_rank_shuffle_worst": 22,
+        "elo_shuffle_p5": 1051,
+        "elo_shuffle_p95": 1206
+      },
+      {
+        "model": "gpt-4-0613",
+        "battles": 6165,
+        "bt_score": 1120.5,
+        "bt_ci95": [
+          1112.5,
+          1127.1
+        ],
+        "bt_rank": 4,
+        "bt_rank_ci95": [
+          4,
+          5
+        ],
+        "elo_file_order": 1060,
+        "elo_rank_file_order": 19,
+        "elo_shuffle_min": 1002,
+        "elo_shuffle_max": 1240,
+        "elo_rank_shuffle_best": 2,
+        "elo_rank_shuffle_worst": 20,
+        "elo_shuffle_p5": 1048,
+        "elo_shuffle_p95": 1197
+      },
+      {
+        "model": "qwen1.5-72b-chat",
+        "battles": 551,
+        "bt_score": 1108.6,
+        "bt_ci95": [
+          1088.6,
+          1131.2
+        ],
+        "bt_rank": 5,
+        "bt_rank_ci95": [
+          4,
+          8
+        ],
+        "elo_file_order": 1112,
+        "elo_rank_file_order": 7,
+        "elo_shuffle_min": 981,
+        "elo_shuffle_max": 1211,
+        "elo_rank_shuffle_best": 3,
+        "elo_rank_shuffle_worst": 23,
+        "elo_shuffle_p5": 1043,
+        "elo_shuffle_p95": 1183
+      },
+      {
+        "model": "mistral-medium",
+        "battles": 3315,
+        "bt_score": 1106.2,
+        "bt_ci95": [
+          1098.3,
+          1114.9
+        ],
+        "bt_rank": 6,
+        "bt_rank_ci95": [
+          5,
+          7
+        ],
+        "elo_file_order": 1093,
+        "elo_rank_file_order": 11,
+        "elo_shuffle_min": 994,
+        "elo_shuffle_max": 1228,
+        "elo_rank_shuffle_best": 2,
+        "elo_rank_shuffle_worst": 30,
+        "elo_shuffle_p5": 1021,
+        "elo_shuffle_p95": 1178
+      },
+      {
+        "model": "claude-1",
+        "battles": 3978,
+        "bt_score": 1098.6,
+        "bt_ci95": [
+          1089.7,
+          1106.9
+        ],
+        "bt_rank": 7,
+        "bt_rank_ci95": [
+          5,
+          8
+        ],
+        "elo_file_order": 1050,
+        "elo_rank_file_order": 21,
+        "elo_shuffle_min": 974,
+        "elo_shuffle_max": 1205,
+        "elo_rank_shuffle_best": 3,
+        "elo_rank_shuffle_worst": 26,
+        "elo_shuffle_p5": 1034,
+        "elo_shuffle_p95": 1160
+      },
+      {
+        "model": "claude-2.0",
+        "battles": 2456,
+        "bt_score": 1083.8,
+        "bt_ci95": [
+          1070.7,
+          1093.2
+        ],
+        "bt_rank": 8,
+        "bt_rank_ci95": [
+          7,
+          12
+        ],
+        "elo_file_order": 1063,
+        "elo_rank_file_order": 18,
+        "elo_shuffle_min": 1004,
+        "elo_shuffle_max": 1208,
+        "elo_rank_shuffle_best": 3,
+        "elo_rank_shuffle_worst": 26,
+        "elo_shuffle_p5": 1038,
+        "elo_shuffle_p95": 1172
+      },
+      {
+        "model": "gemini-pro-dev-api",
+        "battles": 1486,
+        "bt_score": 1077.1,
+        "bt_ci95": [
+          1064.1,
+          1095.2
+        ],
+        "bt_rank": 9,
+        "bt_rank_ci95": [
+          7,
+          15
+        ],
+        "elo_file_order": 1052,
+        "elo_rank_file_order": 20,
+        "elo_shuffle_min": 941,
+        "elo_shuffle_max": 1192,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 35,
+        "elo_shuffle_p5": 987,
+        "elo_shuffle_p95": 1139
+      },
+      {
+        "model": "gemini-pro",
+        "battles": 1438,
+        "bt_score": 1074.3,
+        "bt_ci95": [
+          1056.5,
+          1087.8
+        ],
+        "bt_rank": 10,
+        "bt_rank_ci95": [
+          8,
+          20
+        ],
+        "elo_file_order": 1100,
+        "elo_rank_file_order": 9,
+        "elo_shuffle_min": 955,
+        "elo_shuffle_max": 1175,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 32,
+        "elo_shuffle_p5": 1004,
+        "elo_shuffle_p95": 1144
+      },
+      {
+        "model": "mixtral-8x7b-instruct-v0.1",
+        "battles": 3545,
+        "bt_score": 1074.2,
+        "bt_ci95": [
+          1064.7,
+          1084.3
+        ],
+        "bt_rank": 11,
+        "bt_rank_ci95": [
+          8,
+          16
+        ],
+        "elo_file_order": 1095,
+        "elo_rank_file_order": 10,
+        "elo_shuffle_min": 976,
+        "elo_shuffle_max": 1171,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 35,
+        "elo_shuffle_p5": 1001,
+        "elo_shuffle_p95": 1142
+      },
+      {
+        "model": "yi-34b-chat",
+        "battles": 1447,
+        "bt_score": 1072.9,
+        "bt_ci95": [
+          1058.4,
+          1085.8
+        ],
+        "bt_rank": 12,
+        "bt_rank_ci95": [
+          8,
+          19
+        ],
+        "elo_file_order": 1031,
+        "elo_rank_file_order": 28,
+        "elo_shuffle_min": 981,
+        "elo_shuffle_max": 1209,
+        "elo_rank_shuffle_best": 3,
+        "elo_rank_shuffle_worst": 31,
+        "elo_shuffle_p5": 1007,
+        "elo_shuffle_p95": 1169
+      },
+      {
+        "model": "claude-2.1",
+        "battles": 5583,
+        "bt_score": 1070.1,
+        "bt_ci95": [
+          1061.4,
+          1077.4
+        ],
+        "bt_rank": 13,
+        "bt_rank_ci95": [
+          10,
+          19
+        ],
+        "elo_file_order": 1050,
+        "elo_rank_file_order": 22,
+        "elo_shuffle_min": 933,
+        "elo_shuffle_max": 1186,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 35,
+        "elo_shuffle_p5": 997,
+        "elo_shuffle_p95": 1140
+      },
+      {
+        "model": "gpt-3.5-turbo-0613",
+        "battles": 7083,
+        "bt_score": 1065.5,
+        "bt_ci95": [
+          1058.8,
+          1072.0
+        ],
+        "bt_rank": 14,
+        "bt_rank_ci95": [
+          12,
+          20
+        ],
+        "elo_file_order": 1176,
+        "elo_rank_file_order": 2,
+        "elo_shuffle_min": 939,
+        "elo_shuffle_max": 1146,
+        "elo_rank_shuffle_best": 6,
+        "elo_rank_shuffle_worst": 37,
+        "elo_shuffle_p5": 999,
+        "elo_shuffle_p95": 1130
+      },
+      {
+        "model": "gpt-3.5-turbo-0125",
+        "battles": 861,
+        "bt_score": 1062.5,
+        "bt_ci95": [
+          1041.2,
+          1083.7
+        ],
+        "bt_rank": 15,
+        "bt_rank_ci95": [
+          9,
+          22
+        ],
+        "elo_file_order": 1072,
+        "elo_rank_file_order": 15,
+        "elo_shuffle_min": 958,
+        "elo_shuffle_max": 1154,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 38,
+        "elo_shuffle_p5": 989,
+        "elo_shuffle_p95": 1126
+      },
+      {
+        "model": "starling-lm-7b-alpha",
+        "battles": 1134,
+        "bt_score": 1061.1,
+        "bt_ci95": [
+          1046.3,
+          1077.1
+        ],
+        "bt_rank": 16,
+        "bt_rank_ci95": [
+          9,
+          22
+        ],
+        "elo_file_order": 1033,
+        "elo_rank_file_order": 26,
+        "elo_shuffle_min": 967,
+        "elo_shuffle_max": 1162,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 34,
+        "elo_shuffle_p5": 1003,
+        "elo_shuffle_p95": 1133
+      },
+      {
+        "model": "claude-instant-1",
+        "battles": 4136,
+        "bt_score": 1061.1,
+        "bt_ci95": [
+          1051.6,
+          1068.2
+        ],
+        "bt_rank": 17,
+        "bt_rank_ci95": [
+          11,
+          21
+        ],
+        "elo_file_order": 996,
+        "elo_rank_file_order": 36,
+        "elo_shuffle_min": 933,
+        "elo_shuffle_max": 1224,
+        "elo_rank_shuffle_best": 3,
+        "elo_rank_shuffle_worst": 36,
+        "elo_shuffle_p5": 990,
+        "elo_shuffle_p95": 1154
+      },
+      {
+        "model": "wizardlm-70b",
+        "battles": 1644,
+        "bt_score": 1060.9,
+        "bt_ci95": [
+          1043.7,
+          1075.3
+        ],
+        "bt_rank": 18,
+        "bt_rank_ci95": [
+          11,
+          23
+        ],
+        "elo_file_order": 1080,
+        "elo_rank_file_order": 13,
+        "elo_shuffle_min": 971,
+        "elo_shuffle_max": 1170,
+        "elo_rank_shuffle_best": 4,
+        "elo_rank_shuffle_worst": 36,
+        "elo_shuffle_p5": 990,
+        "elo_shuffle_p95": 1147
+      },
+      {
+        "model": "llama-2-70b-chat",
+        "battles": 3428,
+        "bt_score": 1060.2,
+        "bt_ci95": [
+          1051.7,
+          1068.5
+        ],
+        "bt_rank": 19,
+        "bt_rank_ci95": [
+          13,
+          21
+        ],
+        "elo_file_order": 1127,
+        "elo_rank_file_order": 5,
+        "elo_shuffle_min": 929,
+        "elo_shuffle_max": 1170,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 35,
+        "elo_shuffle_p5": 999,
+        "elo_shuffle_p95": 1137
+      },
+      {
+        "model": "gpt-3.5-turbo-0314",
+        "battles": 1302,
+        "bt_score": 1058.9,
+        "bt_ci95": [
+          1041.7,
+          1079.1
+        ],
+        "bt_rank": 20,
+        "bt_rank_ci95": [
+          10,
+          24
+        ],
+        "elo_file_order": 1079,
+        "elo_rank_file_order": 14,
+        "elo_shuffle_min": 945,
+        "elo_shuffle_max": 1158,
+        "elo_rank_shuffle_best": 4,
+        "elo_rank_shuffle_worst": 38,
+        "elo_shuffle_p5": 984,
+        "elo_shuffle_p95": 1149
+      },
+      {
+        "model": "nous-hermes-2-mixtral-8x7b-dpo",
+        "battles": 325,
+        "bt_score": 1057.6,
+        "bt_ci95": [
+          1022.0,
+          1084.8
+        ],
+        "bt_rank": 21,
+        "bt_rank_ci95": [
+          8,
+          29
+        ],
+        "elo_file_order": 1106,
+        "elo_rank_file_order": 8,
+        "elo_shuffle_min": 946,
+        "elo_shuffle_max": 1144,
+        "elo_rank_shuffle_best": 7,
+        "elo_rank_shuffle_worst": 35,
+        "elo_shuffle_p5": 995,
+        "elo_shuffle_p95": 1121
+      },
+      {
+        "model": "vicuna-33b",
+        "battles": 3720,
+        "bt_score": 1054.4,
+        "bt_ci95": [
+          1044.7,
+          1065.2
+        ],
+        "bt_rank": 22,
+        "bt_rank_ci95": [
+          15,
+          23
+        ],
+        "elo_file_order": 1010,
+        "elo_rank_file_order": 34,
+        "elo_shuffle_min": 977,
+        "elo_shuffle_max": 1168,
+        "elo_rank_shuffle_best": 5,
+        "elo_rank_shuffle_worst": 33,
+        "elo_shuffle_p5": 998,
+        "elo_shuffle_p95": 1131
+      },
+      {
+        "model": "tulu-2-dpo-70b",
+        "battles": 1200,
+        "bt_score": 1044.4,
+        "bt_ci95": [
+          1026.9,
+          1058.6
+        ],
+        "bt_rank": 23,
+        "bt_rank_ci95": [
+          19,
+          28
+        ],
+        "elo_file_order": 1127,
+        "elo_rank_file_order": 6,
+        "elo_shuffle_min": 925,
+        "elo_shuffle_max": 1150,
+        "elo_rank_shuffle_best": 10,
+        "elo_rank_shuffle_worst": 42,
+        "elo_shuffle_p5": 971,
+        "elo_shuffle_p95": 1096
+      },
+      {
+        "model": "pplx-70b-online",
+        "battles": 1420,
+        "bt_score": 1034.7,
+        "bt_ci95": [
+          1021.6,
+          1052.2
+        ],
+        "bt_rank": 24,
+        "bt_rank_ci95": [
+          22,
+          30
+        ],
+        "elo_file_order": 1068,
+        "elo_rank_file_order": 17,
+        "elo_shuffle_min": 920,
+        "elo_shuffle_max": 1166,
+        "elo_rank_shuffle_best": 9,
+        "elo_rank_shuffle_worst": 42,
+        "elo_shuffle_p5": 962,
+        "elo_shuffle_p95": 1105
+      },
+      {
+        "model": "openhermes-2.5-mistral-7b",
+        "battles": 952,
+        "bt_score": 1031.5,
+        "bt_ci95": [
+          1012.6,
+          1046.9
+        ],
+        "bt_rank": 25,
+        "bt_rank_ci95": [
+          21,
+          32
+        ],
+        "elo_file_order": 1070,
+        "elo_rank_file_order": 16,
+        "elo_shuffle_min": 929,
+        "elo_shuffle_max": 1163,
+        "elo_rank_shuffle_best": 6,
+        "elo_rank_shuffle_worst": 41,
+        "elo_shuffle_p5": 966,
+        "elo_shuffle_p95": 1131
+      },
+      {
+        "model": "deepseek-llm-67b-chat",
+        "battles": 795,
+        "bt_score": 1031.0,
+        "bt_ci95": [
+          1009.8,
+          1052.0
+        ],
+        "bt_rank": 26,
+        "bt_rank_ci95": [
+          22,
+          33
+        ],
+        "elo_file_order": 1037,
+        "elo_rank_file_order": 24,
+        "elo_shuffle_min": 902,
+        "elo_shuffle_max": 1157,
+        "elo_rank_shuffle_best": 11,
+        "elo_rank_shuffle_worst": 42,
+        "elo_shuffle_p5": 970,
+        "elo_shuffle_p95": 1087
+      },
+      {
+        "model": "openchat-3.5",
+        "battles": 1632,
+        "bt_score": 1030.5,
+        "bt_ci95": [
+          1015.9,
+          1041.7
+        ],
+        "bt_rank": 27,
+        "bt_rank_ci95": [
+          23,
+          32
+        ],
+        "elo_file_order": 992,
+        "elo_rank_file_order": 37,
+        "elo_shuffle_min": 928,
+        "elo_shuffle_max": 1186,
+        "elo_rank_shuffle_best": 8,
+        "elo_rank_shuffle_worst": 43,
+        "elo_shuffle_p5": 969,
+        "elo_shuffle_p95": 1101
+      },
+      {
+        "model": "solar-10.7b-instruct-v1.0",
+        "battles": 899,
+        "bt_score": 1025.0,
+        "bt_ci95": [
+          1002.5,
+          1043.3
+        ],
+        "bt_rank": 28,
+        "bt_rank_ci95": [
+          24,
+          36
+        ],
+        "elo_file_order": 1035,
+        "elo_rank_file_order": 25,
+        "elo_shuffle_min": 937,
+        "elo_shuffle_max": 1156,
+        "elo_rank_shuffle_best": 8,
+        "elo_rank_shuffle_worst": 43,
+        "elo_shuffle_p5": 948,
+        "elo_shuffle_p95": 1099
+      },
+      {
+        "model": "llama2-70b-steerlm-chat",
+        "battles": 667,
+        "bt_score": 1024.6,
+        "bt_ci95": [
+          1004.9,
+          1051.0
+        ],
+        "bt_rank": 29,
+        "bt_rank_ci95": [
+          22,
+          35
+        ],
+        "elo_file_order": 1049,
+        "elo_rank_file_order": 23,
+        "elo_shuffle_min": 889,
+        "elo_shuffle_max": 1165,
+        "elo_rank_shuffle_best": 9,
+        "elo_rank_shuffle_worst": 42,
+        "elo_shuffle_p5": 960,
+        "elo_shuffle_p95": 1099
+      },
+      {
+        "model": "gpt-3.5-turbo-1106",
+        "battles": 3352,
+        "bt_score": 1023.6,
+        "bt_ci95": [
+          1015.6,
+          1034.3
+        ],
+        "bt_rank": 30,
+        "bt_rank_ci95": [
+          26,
+          32
+        ],
+        "elo_file_order": 987,
+        "elo_rank_file_order": 38,
+        "elo_shuffle_min": 905,
+        "elo_shuffle_max": 1132,
+        "elo_rank_shuffle_best": 10,
+        "elo_rank_shuffle_worst": 42,
+        "elo_shuffle_p5": 960,
+        "elo_shuffle_p95": 1096
+      },
+      {
+        "model": "dolphin-2.2.1-mistral-7b",
+        "battles": 373,
+        "bt_score": 1022.2,
+        "bt_ci95": [
+          994.4,
+          1045.6
+        ],
+        "bt_rank": 31,
+        "bt_rank_ci95": [
+          22,
+          38
+        ],
+        "elo_file_order": 1008,
+        "elo_rank_file_order": 35,
+        "elo_shuffle_min": 916,
+        "elo_shuffle_max": 1107,
+        "elo_rank_shuffle_best": 10,
+        "elo_rank_shuffle_worst": 42,
+        "elo_shuffle_p5": 954,
+        "elo_shuffle_p95": 1095
+      },
+      {
+        "model": "wizardlm-13b",
+        "battles": 1580,
+        "bt_score": 1019.3,
+        "bt_ci95": [
+          1003.5,
+          1032.3
+        ],
+        "bt_rank": 32,
+        "bt_rank_ci95": [
+          27,
+          34
+        ],
+        "elo_file_order": 1033,
+        "elo_rank_file_order": 27,
+        "elo_shuffle_min": 928,
+        "elo_shuffle_max": 1148,
+        "elo_rank_shuffle_best": 10,
+        "elo_rank_shuffle_worst": 43,
+        "elo_shuffle_p5": 964,
+        "elo_shuffle_p95": 1097
+      },
+      {
+        "model": "llama-2-13b-chat",
+        "battles": 2607,
+        "bt_score": 1008.5,
+        "bt_ci95": [
+          996.1,
+          1019.9
+        ],
+        "bt_rank": 33,
+        "bt_rank_ci95": [
+          30,
+          38
+        ],
+        "elo_file_order": 958,
+        "elo_rank_file_order": 42,
+        "elo_shuffle_min": 906,
+        "elo_shuffle_max": 1123,
+        "elo_rank_shuffle_best": 14,
+        "elo_rank_shuffle_worst": 46,
+        "elo_shuffle_p5": 937,
+        "elo_shuffle_p95": 1074
+      },
+      {
+        "model": "codellama-34b-instruct",
+        "battles": 1474,
+        "bt_score": 1006.3,
+        "bt_ci95": [
+          992.7,
+          1018.9
+        ],
+        "bt_rank": 34,
+        "bt_rank_ci95": [
+          30,
+          39
+        ],
+        "elo_file_order": 1024,
+        "elo_rank_file_order": 30,
+        "elo_shuffle_min": 891,
+        "elo_shuffle_max": 1125,
+        "elo_rank_shuffle_best": 14,
+        "elo_rank_shuffle_worst": 46,
+        "elo_shuffle_p5": 912,
+        "elo_shuffle_p95": 1068
+      },
+      {
+        "model": "llama-2-7b-chat",
+        "battles": 1793,
+        "bt_score": 1005.9,
+        "bt_ci95": [
+          994.3,
+          1021.6
+        ],
+        "bt_rank": 35,
+        "bt_rank_ci95": [
+          29,
+          39
+        ],
+        "elo_file_order": 1092,
+        "elo_rank_file_order": 12,
+        "elo_shuffle_min": 919,
+        "elo_shuffle_max": 1109,
+        "elo_rank_shuffle_best": 10,
+        "elo_rank_shuffle_worst": 44,
+        "elo_shuffle_p5": 943,
+        "elo_shuffle_p95": 1089
+      },
+      {
+        "model": "zephyr-7b-beta",
+        "battles": 2401,
+        "bt_score": 1003.5,
+        "bt_ci95": [
+          993.5,
+          1014.7
+        ],
+        "bt_rank": 36,
+        "bt_rank_ci95": [
+          32,
+          39
+        ],
+        "elo_file_order": 953,
+        "elo_rank_file_order": 43,
+        "elo_shuffle_min": 919,
+        "elo_shuffle_max": 1109,
+        "elo_rank_shuffle_best": 15,
+        "elo_rank_shuffle_worst": 45,
+        "elo_shuffle_p5": 932,
+        "elo_shuffle_p95": 1063
+      },
+      {
+        "model": "mpt-30b-chat",
+        "battles": 598,
+        "bt_score": 998.1,
+        "bt_ci95": [
+          975.0,
+          1017.0
+        ],
+        "bt_rank": 37,
+        "bt_rank_ci95": [
+          30,
+          43
+        ],
+        "elo_file_order": 1012,
+        "elo_rank_file_order": 33,
+        "elo_shuffle_min": 884,
+        "elo_shuffle_max": 1089,
+        "elo_rank_shuffle_best": 20,
+        "elo_rank_shuffle_worst": 45,
+        "elo_shuffle_p5": 932,
+        "elo_shuffle_p95": 1055
+      },
+      {
+        "model": "pplx-7b-online",
+        "battles": 1250,
+        "bt_score": 997.8,
+        "bt_ci95": [
+          984.7,
+          1014.0
+        ],
+        "bt_rank": 38,
+        "bt_rank_ci95": [
+          32,
+          41
+        ],
+        "elo_file_order": 987,
+        "elo_rank_file_order": 39,
+        "elo_shuffle_min": 868,
+        "elo_shuffle_max": 1142,
+        "elo_rank_shuffle_best": 18,
+        "elo_rank_shuffle_worst": 48,
+        "elo_shuffle_p5": 920,
+        "elo_shuffle_p95": 1062
+      },
+      {
+        "model": "guanaco-33b",
+        "battles": 684,
+        "bt_score": 994.5,
+        "bt_ci95": [
+          971.8,
+          1019.6
+        ],
+        "bt_rank": 39,
+        "bt_rank_ci95": [
+          30,
+          43
+        ],
+        "elo_file_order": 1028,
+        "elo_rank_file_order": 29,
+        "elo_shuffle_min": 873,
+        "elo_shuffle_max": 1120,
+        "elo_rank_shuffle_best": 20,
+        "elo_rank_shuffle_worst": 46,
+        "elo_shuffle_p5": 928,
+        "elo_shuffle_p95": 1058
+      },
+      {
+        "model": "vicuna-13b",
+        "battles": 3448,
+        "bt_score": 989.9,
+        "bt_ci95": [
+          979.3,
+          998.4
+        ],
+        "bt_rank": 40,
+        "bt_rank_ci95": [
+          37,
+          42
+        ],
+        "elo_file_order": 945,
+        "elo_rank_file_order": 44,
+        "elo_shuffle_min": 884,
+        "elo_shuffle_max": 1085,
+        "elo_rank_shuffle_best": 22,
+        "elo_rank_shuffle_worst": 47,
+        "elo_shuffle_p5": 908,
+        "elo_shuffle_p95": 1045
+      },
+      {
+        "model": "zephyr-7b-alpha",
+        "battles": 412,
+        "bt_score": 986.2,
+        "bt_ci95": [
+          961.3,
+          1015.6
+        ],
+        "bt_rank": 41,
+        "bt_rank_ci95": [
+          31,
+          44
+        ],
+        "elo_file_order": 1021,
+        "elo_rank_file_order": 32,
+        "elo_shuffle_min": 903,
+        "elo_shuffle_max": 1072,
+        "elo_rank_shuffle_best": 22,
+        "elo_rank_shuffle_worst": 48,
+        "elo_shuffle_p5": 914,
+        "elo_shuffle_p95": 1048
+      },
+      {
+        "model": "stripedhyena-nous-7b",
+        "battles": 914,
+        "bt_score": 980.9,
+        "bt_ci95": [
+          964.1,
+          1002.6
+        ],
+        "bt_rank": 42,
+        "bt_rank_ci95": [
+          36,
+          44
+        ],
+        "elo_file_order": 1022,
+        "elo_rank_file_order": 31,
+        "elo_shuffle_min": 879,
+        "elo_shuffle_max": 1118,
+        "elo_rank_shuffle_best": 21,
+        "elo_rank_shuffle_worst": 48,
+        "elo_shuffle_p5": 915,
+        "elo_shuffle_p95": 1053
+      },
+      {
+        "model": "qwen-14b-chat",
+        "battles": 1072,
+        "bt_score": 973.3,
+        "bt_ci95": [
+          959.8,
+          991.4
+        ],
+        "bt_rank": 43,
+        "bt_rank_ci95": [
+          39,
+          45
+        ],
+        "elo_file_order": 987,
+        "elo_rank_file_order": 40,
+        "elo_shuffle_min": 879,
+        "elo_shuffle_max": 1076,
+        "elo_rank_shuffle_best": 25,
+        "elo_rank_shuffle_worst": 47,
+        "elo_shuffle_p5": 921,
+        "elo_shuffle_p95": 1037
+      },
+      {
+        "model": "palm-2",
+        "battles": 1977,
+        "bt_score": 966.8,
+        "bt_ci95": [
+          955.3,
+          979.6
+        ],
+        "bt_rank": 44,
+        "bt_rank_ci95": [
+          41,
+          45
+        ],
+        "elo_file_order": 941,
+        "elo_rank_file_order": 45,
+        "elo_shuffle_min": 826,
+        "elo_shuffle_max": 1077,
+        "elo_rank_shuffle_best": 24,
+        "elo_rank_shuffle_worst": 50,
+        "elo_shuffle_p5": 892,
+        "elo_shuffle_p95": 1045
+      },
+      {
+        "model": "mistral-7b-instruct",
+        "battles": 1617,
+        "bt_score": 957.5,
+        "bt_ci95": [
+          942.1,
+          973.5
+        ],
+        "bt_rank": 45,
+        "bt_rank_ci95": [
+          43,
+          46
+        ],
+        "elo_file_order": 919,
+        "elo_rank_file_order": 46,
+        "elo_shuffle_min": 858,
+        "elo_shuffle_max": 1081,
+        "elo_rank_shuffle_best": 23,
+        "elo_rank_shuffle_worst": 49,
+        "elo_shuffle_p5": 886,
+        "elo_shuffle_p95": 1028
+      },
+      {
+        "model": "vicuna-7b",
+        "battles": 1591,
+        "bt_score": 948.8,
+        "bt_ci95": [
+          933.8,
+          960.5
+        ],
+        "bt_rank": 46,
+        "bt_rank_ci95": [
+          45,
+          47
+        ],
+        "elo_file_order": 911,
+        "elo_rank_file_order": 48,
+        "elo_shuffle_min": 822,
+        "elo_shuffle_max": 1075,
+        "elo_rank_shuffle_best": 29,
+        "elo_rank_shuffle_worst": 49,
+        "elo_shuffle_p5": 883,
+        "elo_shuffle_p95": 1018
+      },
+      {
+        "model": "koala-13b",
+        "battles": 1598,
+        "bt_score": 932.6,
+        "bt_ci95": [
+          916.5,
+          944.7
+        ],
+        "bt_rank": 47,
+        "bt_rank_ci95": [
+          46,
+          48
+        ],
+        "elo_file_order": 912,
+        "elo_rank_file_order": 47,
+        "elo_shuffle_min": 838,
+        "elo_shuffle_max": 1044,
+        "elo_rank_shuffle_best": 35,
+        "elo_rank_shuffle_worst": 51,
+        "elo_shuffle_p5": 868,
+        "elo_shuffle_p95": 994
+      },
+      {
+        "model": "chatglm3-6b",
+        "battles": 989,
+        "bt_score": 910.1,
+        "bt_ci95": [
+          890.7,
+          932.8
+        ],
+        "bt_rank": 48,
+        "bt_rank_ci95": [
+          47,
+          49
+        ],
+        "elo_file_order": 961,
+        "elo_rank_file_order": 41,
+        "elo_shuffle_min": 791,
+        "elo_shuffle_max": 1022,
+        "elo_rank_shuffle_best": 37,
+        "elo_rank_shuffle_worst": 54,
+        "elo_shuffle_p5": 833,
+        "elo_shuffle_p95": 984
+      },
+      {
+        "model": "gpt4all-13b-snoozy",
+        "battles": 408,
+        "bt_score": 888.9,
+        "bt_ci95": [
+          858.6,
+          911.2
+        ],
+        "bt_rank": 49,
+        "bt_rank_ci95": [
+          48,
+          52
+        ],
+        "elo_file_order": 875,
+        "elo_rank_file_order": 50,
+        "elo_shuffle_min": 808,
+        "elo_shuffle_max": 971,
+        "elo_rank_shuffle_best": 46,
+        "elo_rank_shuffle_worst": 54,
+        "elo_shuffle_p5": 822,
+        "elo_shuffle_p95": 930
+      },
+      {
+        "model": "mpt-7b-chat",
+        "battles": 928,
+        "bt_score": 868.7,
+        "bt_ci95": [
+          851.6,
+          888.6
+        ],
+        "bt_rank": 50,
+        "bt_rank_ci95": [
+          49,
+          53
+        ],
+        "elo_file_order": 910,
+        "elo_rank_file_order": 49,
+        "elo_shuffle_min": 765,
+        "elo_shuffle_max": 994,
+        "elo_rank_shuffle_best": 45,
+        "elo_rank_shuffle_worst": 56,
+        "elo_shuffle_p5": 795,
+        "elo_shuffle_p95": 932
+      },
+      {
+        "model": "chatglm2-6b",
+        "battles": 564,
+        "bt_score": 860.0,
+        "bt_ci95": [
+          829.6,
+          884.5
+        ],
+        "bt_rank": 51,
+        "bt_rank_ci95": [
+          49,
+          54
+        ],
+        "elo_file_order": 861,
+        "elo_rank_file_order": 52,
+        "elo_shuffle_min": 764,
+        "elo_shuffle_max": 963,
+        "elo_rank_shuffle_best": 44,
+        "elo_rank_shuffle_worst": 56,
+        "elo_shuffle_p5": 796,
+        "elo_shuffle_p95": 930
+      },
+      {
+        "model": "alpaca-13b",
+        "battles": 1403,
+        "bt_score": 859.4,
+        "bt_ci95": [
+          842.2,
+          873.0
+        ],
+        "bt_rank": 52,
+        "bt_rank_ci95": [
+          50,
+          53
+        ],
+        "elo_file_order": 828,
+        "elo_rank_file_order": 55,
+        "elo_shuffle_min": 757,
+        "elo_shuffle_max": 995,
+        "elo_rank_shuffle_best": 45,
+        "elo_rank_shuffle_worst": 56,
+        "elo_shuffle_p5": 791,
+        "elo_shuffle_p95": 922
+      },
+      {
+        "model": "RWKV-4-Raven-14B",
+        "battles": 1158,
+        "bt_score": 859.2,
+        "bt_ci95": [
+          841.8,
+          877.3
+        ],
+        "bt_rank": 53,
+        "bt_rank_ci95": [
+          50,
+          53
+        ],
+        "elo_file_order": 845,
+        "elo_rank_file_order": 53,
+        "elo_shuffle_min": 727,
+        "elo_shuffle_max": 975,
+        "elo_rank_shuffle_best": 47,
+        "elo_rank_shuffle_worst": 57,
+        "elo_shuffle_p5": 770,
+        "elo_shuffle_p95": 925
+      },
+      {
+        "model": "oasst-pythia-12b",
+        "battles": 1494,
+        "bt_score": 839.5,
+        "bt_ci95": [
+          822.0,
+          854.7
+        ],
+        "bt_rank": 54,
+        "bt_rank_ci95": [
+          53,
+          55
+        ],
+        "elo_file_order": 829,
+        "elo_rank_file_order": 54,
+        "elo_shuffle_min": 717,
+        "elo_shuffle_max": 934,
+        "elo_rank_shuffle_best": 48,
+        "elo_rank_shuffle_worst": 58,
+        "elo_shuffle_p5": 763,
+        "elo_shuffle_p95": 904
+      },
+      {
+        "model": "fastchat-t5-3b",
+        "battles": 1021,
+        "bt_score": 826.2,
+        "bt_ci95": [
+          810.1,
+          844.2
+        ],
+        "bt_rank": 55,
+        "bt_rank_ci95": [
+          54,
+          56
+        ],
+        "elo_file_order": 869,
+        "elo_rank_file_order": 51,
+        "elo_shuffle_min": 732,
+        "elo_shuffle_max": 946,
+        "elo_rank_shuffle_best": 49,
+        "elo_rank_shuffle_worst": 57,
+        "elo_shuffle_p5": 765,
+        "elo_shuffle_p95": 896
+      },
+      {
+        "model": "chatglm-6b",
+        "battles": 1261,
+        "bt_score": 811.5,
+        "bt_ci95": [
+          795.3,
+          833.1
+        ],
+        "bt_rank": 56,
+        "bt_rank_ci95": [
+          55,
+          56
+        ],
+        "elo_file_order": 752,
+        "elo_rank_file_order": 57,
+        "elo_shuffle_min": 709,
+        "elo_shuffle_max": 909,
+        "elo_rank_shuffle_best": 49,
+        "elo_rank_shuffle_worst": 58,
+        "elo_shuffle_p5": 750,
+        "elo_shuffle_p95": 894
+      },
+      {
+        "model": "stablelm-tuned-alpha-7b",
+        "battles": 771,
+        "bt_score": 775.8,
+        "bt_ci95": [
+          753.2,
+          797.1
+        ],
+        "bt_rank": 57,
+        "bt_rank_ci95": [
+          57,
+          58
+        ],
+        "elo_file_order": 809,
+        "elo_rank_file_order": 56,
+        "elo_shuffle_min": 681,
+        "elo_shuffle_max": 865,
+        "elo_rank_shuffle_best": 53,
+        "elo_rank_shuffle_worst": 59,
+        "elo_shuffle_p5": 718,
+        "elo_shuffle_p95": 837
+      },
+      {
+        "model": "dolly-v2-12b",
+        "battles": 800,
+        "bt_score": 764.0,
+        "bt_ci95": [
+          739.7,
+          785.5
+        ],
+        "bt_rank": 58,
+        "bt_rank_ci95": [
+          57,
+          59
+        ],
+        "elo_file_order": 719,
+        "elo_rank_file_order": 59,
+        "elo_shuffle_min": 675,
+        "elo_shuffle_max": 868,
+        "elo_rank_shuffle_best": 54,
+        "elo_rank_shuffle_worst": 59,
+        "elo_shuffle_p5": 697,
+        "elo_shuffle_p95": 823
+      },
+      {
+        "model": "llama-13b",
+        "battles": 547,
+        "bt_score": 744.7,
+        "bt_ci95": [
+          713.5,
+          772.7
+        ],
+        "bt_rank": 59,
+        "bt_rank_ci95": [
+          57,
+          59
+        ],
+        "elo_file_order": 729,
+        "elo_rank_file_order": 58,
+        "elo_shuffle_min": 642,
+        "elo_shuffle_max": 832,
+        "elo_rank_shuffle_best": 55,
+        "elo_rank_shuffle_worst": 59,
+        "elo_shuffle_p5": 672,
+        "elo_shuffle_p95": 801
+      }
+    ]
+  }
+}
