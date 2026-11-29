@@ -1,0 +1,69 @@
+.page { padding-bottom: var(--space-8); }
+
+.finding {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: var(--space-6);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--rule);
+}
+.findingText { position: sticky; top: calc(var(--appbar-h) + var(--space-5)); align-self: start; }
+.question { font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.5rem); font-weight: 650; letter-spacing: -0.025em; line-height: 1.12; color: var(--ink-strong); }
+.answer { margin-top: var(--space-3); font-size: var(--text-md); line-height: 1.5; color: var(--graphite); }
+.answer strong { color: var(--ink-strong); }
+
+.figure { position: relative; margin: 0; display: grid; gap: var(--space-4); padding: var(--space-6); border: 0; border-radius: var(--radius-stage); background: var(--sheet); box-shadow: var(--shadow-md); min-width: 0; }
+.method { font-size: var(--text-sm); color: var(--graphite); max-width: 70ch; }
+.details summary { cursor: pointer; font-size: var(--text-sm); font-weight: 650; color: var(--sample-a); }
+.tableWrap { margin-top: var(--space-3); overflow-x: auto; }
+.tableWrap table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tableWrap :is(th, td) { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--rule); text-align: left; }
+.tableWrap th { font-weight: 650; color: var(--graphite); }
+
+.legend { display: flex; gap: var(--space-5); flex-wrap: wrap; font-size: var(--text-sm); color: var(--graphite); }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.keyElo, .keyBt { display: inline-block; border-radius: 6px; }
+.keyElo { width: 26px; height: 12px; background: var(--rule-strong); }
+.keyBt { width: 26px; height: 6px; background: var(--sample-a); }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin: 0; }
+.stats div { padding: var(--space-4); border-radius: var(--radius-surface); background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule); }
+.stats dt { font-size: var(--text-sm); color: var(--graphite); }
+.stats dd { margin: var(--space-1) 0 0; font-family: var(--font-code); font-size: var(--text-2xl); font-weight: 500; letter-spacing: -0.02em; line-height: 1.05; color: var(--ink-strong); }
+.stats dd span { display: block; margin-top: var(--space-1); font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 500; font-stretch: 100%; letter-spacing: 0; color: var(--graphite); }
+
+.emptyChart { padding: var(--space-6) 0; color: var(--graphite); text-align: center; }
+
+/* SVG */
+.svg { width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
+.grid { stroke: var(--rule); stroke-width: 1; }
+.axis { stroke: var(--rule-strong); stroke-width: 1; }
+.target { stroke: var(--win); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.targetLabel { fill: var(--win-ink); font-size: 12px; font-weight: 650; }
+.tickLabel { fill: var(--graphite); font-size: 12px; }
+.axisTitle { fill: var(--graphite); font-size: 12px; }
+.rowLabel { fill: var(--ink); font-size: 13px; }
+.valueLabel { fill: var(--ink); font-size: 14px; font-weight: 700; }
+.eloBar { fill: var(--rule-strong); }
+.btBar { fill: var(--sample-a); }
+.bar { fill: var(--sample-a); }
+.barMuted { fill: var(--rule-strong); }
+.lineMean { fill: none; stroke: var(--sample-a); stroke-width: 2.5;  }
+.lineWorst { fill: none; stroke: var(--graphite); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.point { fill: var(--ink-strong); stroke: var(--sample-a); stroke-width: 2; }
+.hit { fill: transparent; cursor: default; }
+@media (hover: hover) {
+  .hit:hover { fill: var(--wash); fill-opacity: 0.6; }
+}
+.directLabel { fill: var(--ink); font-size: 12px; font-weight: 650; }
+.directLabelMuted { fill: var(--graphite); font-size: 12px; }
+.pointLabel { fill: var(--ink); font-size: 12px; }
+.here { stroke: var(--caution); stroke-width: 2; }
+.hereLabel { fill: var(--caution); font-size: 12px; font-weight: 700; }
+
+@media (max-width: 900px) {
+  .finding { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-6) 0; }
+  .findingText { position: static; }
+  .figure { padding: var(--space-3); }
+  .stats { grid-template-columns: 1fr; }
+}

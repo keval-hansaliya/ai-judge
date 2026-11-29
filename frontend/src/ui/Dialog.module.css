@@ -1,0 +1,39 @@
+.dialog {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 3rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  overscroll-behavior: contain;
+}
+.wide { width: min(72rem, calc(100vw - 2rem)); }
+.dialog::backdrop { background: var(--scrim); }
+.dialog[open] { display: flex; flex-direction: column; animation: pop 180ms var(--ease-out); }
+/* Materialise: blur and scale arrive together, so the surface reads as arriving, not just fading. */
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.dialog::backdrop { animation: scrimIn 200ms var(--ease-out); }
+@keyframes scrimIn { from { opacity: 0; } }
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--rule);
+  background: var(--sheet);
+}
+.title { font-size: var(--text-xl); line-height: 1.25; letter-spacing: -0.02em; }
+.close {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 2.25rem; height: 2.25rem;
+  border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--graphite);
+}
+@media (hover: hover) {
+  .close:hover { background: var(--wash); color: var(--ink); }
+}
+.body { padding: var(--space-5); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 600px) { .body { padding: var(--space-4); } }

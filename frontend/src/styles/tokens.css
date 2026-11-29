@@ -1,0 +1,114 @@
+/*
+ * Design tokens: "Two lights".
+ * A dark stage lit from two sides: cobalt for Sample A, saffron for Sample B.
+ * Palette, type, radii and shadows live here. Glows and translucent fills in component CSS are
+ * tints of these same colors.
+ * Text colors are chosen to stay readable on --sheet; --faint is for placeholders and decoration only.
+ */
+/*
+ * Design tokens: "Bench".
+ * A quiet, neutral workbench. Warm near-black surfaces separated by hairlines, not glow.
+ * Two flat identity colors carry the product: blue for Sample A, amber for Sample B.
+ * No gradients, glass or coloured shadows: elevation is a hairline, plus one real shadow for
+ * things that float (menus, dialogs, toasts).
+ * --faint is for placeholders and decoration only.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, darkest to lightest */
+  --void: #0C0C0B;        /* behind everything */
+  --paper: #121211;       /* page background */
+  --sheet: #181817;       /* reading surfaces: answers, tables, panels */
+  --raised: #20201E;      /* controls, headers */
+  --raised-2: #2A2A27;    /* hover on raised */
+  --rule: rgb(240 236 225 / 0.09);        /* hairlines */
+  --rule-strong: rgb(240 236 225 / 0.17); /* control borders */
+  --wash: rgb(240 236 225 / 0.05);        /* hover / pressed fill */
+
+  /* Text */
+  --ink: #E8E6E1;
+  --ink-strong: #FAF9F6;
+  --graphite: #A3A099;
+  --faint: #6E6C66;       /* decorative text only, never body */
+
+  /* The two samples */
+  --sample-a: #6EA2FF;
+  --sample-a-deep: #3D7BEA;
+  --sample-a-tint: rgb(110 162 255 / 0.12);
+  --sample-a-glow: rgb(110 162 255 / 0.35);
+  --sample-b: #EFA641;
+  --sample-b-ink: #EFA641;
+  --sample-b-deep: #D88A22;
+  --sample-b-tint: rgb(239 166 65 / 0.12);
+  --sample-b-glow: rgb(239 166 65 / 0.35);
+
+  /* Results only */
+  --win: #45C486;
+  --win-ink: #5FD39A;
+  --win-tint: rgb(69 196 134 / 0.12);
+  --loss: #F0707A;
+  --loss-tint: rgb(240 112 122 / 0.11);
+  --caution: #E6C454;
+  --caution-tint: rgb(230 196 84 / 0.10);
+
+  --focus: #9DC0FF;
+  --on-ink-rule: rgb(255 255 255 / 0.14);
+  --scrim: rgb(6 6 5 / 0.72);
+
+  /* A two-tone rule: A's half, then B's half. Hard stop, no blend. */
+  --duel: linear-gradient(90deg, var(--sample-a) 0 50%, var(--sample-b) 50% 100%);
+
+  /* Type */
+  --font-display: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  /* Scale: ratio 1.25 from a 16px body */
+  --text-xs: 0.8125rem;  /* 13 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 1rem;       /* 16 */
+  --text-lg: 1.25rem;    /* 20 */
+  --text-xl: 1.5625rem;  /* 25 */
+  --text-2xl: 1.9375rem; /* 31 */
+  --text-3xl: 2.75rem;   /* 44 */
+  --text-display: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); /* 36 → 56 */
+
+  --leading-tight: 1.12;
+  --leading-body: 1.62;
+
+  /* Space: 4px base */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+
+  /* Shape: small, consistent radii */
+  --radius-control: 6px;
+  --radius-surface: 10px;
+  --radius-stage: 12px;
+
+  /* Elevation: hairlines for things on the page, one real shadow for things that float. */
+  --edge: inset 0 0 0 0 transparent;
+  --shadow-sm: 0 0 0 1px var(--rule);
+  --shadow-md: 0 0 0 1px var(--rule);
+  --shadow-lg: 0 0 0 1px var(--rule-strong), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  --shadow-ring: 0 0 0 1px var(--rule);
+  --shadow-ring-hover: 0 0 0 1px var(--rule-strong);
+  --shadow-float: var(--shadow-lg);
+
+  --content-max: 78rem;
+  --reading-max: 68ch;
+  --appbar-h: 4rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-med: 240ms;
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 15.5%, 0.938 22.4%, 1.017 29.4%, 1.019 35.2%, 1.001 45.3%, 0.999 64.5%, 1);
+}

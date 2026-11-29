@@ -6,6 +6,7 @@ const API_BASE = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AP
 );
 
 let authToken = localStorage.getItem('ai_judge_token') || null;
+let pendingAuthPromise = null;
 
 export const getAuthToken = () => authToken;
 
@@ -19,50 +20,84 @@ export const setAuthToken = (token) => {
 };
 
 /**
+ * Format date unambiguously: e.g. "8 Oct 2026, 1:35 PM"
+ */
+export function formatDateTime(isoStr) {
+  if (!isoStr) return 'Just now';
+  try {
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr;
+    const day = d.getDate();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = months[d.getMonth()];
+    const year = d.getFullYear();
+    let hours = d.getHours();
+    const minutes = d.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    return `${day} ${month} ${year}, ${hours}:${minutes} ${ampm}`;
+  } catch {
+    return isoStr;
+  }
+}
+
+/**
  * Ensures user is authenticated by auto-creating/logging into a guest account.
- * Automatically clears stale or expired tokens.
+ * Deduplicates concurrent calls to prevent token race conditions.
  */
 export async function ensureAuth(forceRefresh = false) {
   if (authToken && !forceRefresh) return authToken;
+  if (pendingAuthPromise && !forceRefresh) return pendingAuthPromise;
 
-  // Clear stale token if refreshing
-  setAuthToken(null);
+  pendingAuthPromise = (async () => {
+    setAuthToken(null);
+    const guestEmail = `guest_${Math.random().toString(36).substring(2, 9)}@arena.local`;
+    // A fresh random password per guest. Guests never log in again with it (a new guest is
+    // created when the token expires), so it is not stored. The fixed prefix and suffix make
+    // it pass the production password rules (upper, lower, digit, special, 8+ chars).
+    const randomPart = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 24);
+    const guestPassword = `Gx${randomPart}a7!`;
+    const guestName = 'Arena Guest';
 
-  const guestEmail = `guest_${Math.random().toString(36).substring(2, 9)}@arena.local`;
-  const guestPassword = 'Password123!';
-  const guestName = 'Arena Guest';
+    try {
+      // 1. Register with timeout
+      const regRes = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: guestName, email: guestEmail, password: guestPassword }),
+        signal: AbortSignal.timeout(10000)
+      });
 
-  try {
-    // 1. Register
-    const regRes = await fetch(`${API_BASE}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: guestName, email: guestEmail, password: guestPassword })
-    });
+      if (!regRes.ok) {
+        const errData = await regRes.json().catch(() => ({}));
+        throw new Error(errData.message || 'Registration failed');
+      }
 
-    if (!regRes.ok) {
-      const errData = await regRes.json().catch(() => ({}));
-      throw new Error(errData.message || 'Registration failed');
+      // 2. Login with timeout
+      const loginRes = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: guestEmail, password: guestPassword }),
+        signal: AbortSignal.timeout(10000)
+      });
+
+      const loginData = await loginRes.json();
+      if (loginData?.data?.token) {
+        setAuthToken(loginData.data.token);
+        return loginData.data.token;
+      } else {
+        throw new Error(loginData.message || 'Login failed');
+      }
+    } catch (err) {
+      console.error('Auth initialization failed:', err);
+      throw err;
+    } finally {
+      pendingAuthPromise = null;
     }
+  })();
 
-    // 2. Login
-    const loginRes = await fetch(`${API_BASE}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: guestEmail, password: guestPassword })
-    });
-
-    const loginData = await loginRes.json();
-    if (loginData?.data?.token) {
-      setAuthToken(loginData.data.token);
-      return loginData.data.token;
-    } else {
-      throw new Error(loginData.message || 'Login failed');
-    }
-  } catch (err) {
-    console.error('Auth initialization failed:', err);
-    throw err;
-  }
+  return pendingAuthPromise;
 }
 
 /**
@@ -155,12 +190,13 @@ export async function getCurrentUser() {
 export async function authFetch(url, options = {}) {
   let token = await ensureAuth();
 
+  const signal = options.signal || AbortSignal.timeout(15000);
   const headers = {
     ...options.headers,
     'Authorization': `Bearer ${token}`
   };
 
-  let res = await fetch(url, { ...options, headers });
+  let res = await fetch(url, { ...options, headers, signal });
 
   // If token is expired or invalid (401), refresh token once and retry automatically
   if (res.status === 401) {
@@ -169,7 +205,7 @@ export async function authFetch(url, options = {}) {
       ...options.headers,
       'Authorization': `Bearer ${token}`
     };
-    res = await fetch(url, { ...options, headers: retryHeaders });
+    res = await fetch(url, { ...options, headers: retryHeaders, signal });
   }
 
   return res;
@@ -213,7 +249,7 @@ export async function appendTurn(battleId, prompt) {
  * Streams initial battle with real-time token chunks for Model A and Model B via SSE
  * Supports optional modelAId, modelBId, and options for Named Playground mode
  */
-export async function createBattleStream(prompt, category = 'General', onChunkA, onChunkB, onDone, onError, customConfig = {}) {
+export async function createBattleStream(prompt, category = 'General', onChunkA, onChunkB, onDone, onError, customConfig = {}, sideEvents = {}) {
   const payload = {
     prompt,
     category,
@@ -225,7 +261,10 @@ export async function createBattleStream(prompt, category = 'General', onChunkA,
   let response = await authFetch(`${API_BASE}/battles/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    // A streamed battle can run well past the default 15 s: reasoning models think first and
+    // long answers take time to write. The backend already caps each model attempt at 60 s.
+    signal: AbortSignal.timeout(5 * 60_000),
   });
 
   if (!response.ok) {
@@ -254,12 +293,15 @@ export async function createBattleStream(prompt, category = 'General', onChunkA,
       for (const line of lines) {
         if (line.startsWith('event: ')) eventType = line.slice(7).trim();
         if (line.startsWith('data: ')) {
-          try { data = JSON.parse(line.slice(6)); } catch(e) {}
+          try { data = JSON.parse(line.slice(6)); } catch { data = null; }
         }
       }
 
       if (eventType === 'chunk_a' && data?.text && onChunkA) onChunkA(data.text);
       if (eventType === 'chunk_b' && data?.text && onChunkB) onChunkB(data.text);
+      // Each side reports when it has finished (timing only), so the UI can show per-side progress.
+      if (eventType === 'end_a') sideEvents.onEndA?.(data?.ms ?? null);
+      if (eventType === 'end_b') sideEvents.onEndB?.(data?.ms ?? null);
       if (eventType === 'done' && data && onDone) onDone(data);
       if (eventType === 'error' && data && onError) onError(new Error(data.message));
     }
@@ -269,11 +311,14 @@ export async function createBattleStream(prompt, category = 'General', onChunkA,
 /**
  * Streams follow-up turn with real-time token chunks for Model A and Model B via SSE
  */
-export async function appendTurnStream(battleId, prompt, onChunkA, onChunkB, onDone, onError) {
+export async function appendTurnStream(battleId, prompt, onChunkA, onChunkB, onDone, onError, sideEvents = {}) {
   const response = await authFetch(`${API_BASE}/battles/${battleId}/turn/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt })
+    body: JSON.stringify({ prompt }),
+    // A streamed battle can run well past the default 15 s: reasoning models think first and
+    // long answers take time to write. The backend already caps each model attempt at 60 s.
+    signal: AbortSignal.timeout(5 * 60_000),
   });
 
   if (!response.ok) {
@@ -302,12 +347,15 @@ export async function appendTurnStream(battleId, prompt, onChunkA, onChunkB, onD
       for (const line of lines) {
         if (line.startsWith('event: ')) eventType = line.slice(7).trim();
         if (line.startsWith('data: ')) {
-          try { data = JSON.parse(line.slice(6)); } catch(e) {}
+          try { data = JSON.parse(line.slice(6)); } catch { data = null; }
         }
       }
 
       if (eventType === 'chunk_a' && data?.text && onChunkA) onChunkA(data.text);
       if (eventType === 'chunk_b' && data?.text && onChunkB) onChunkB(data.text);
+      // Each side reports when it has finished (timing only), so the UI can show per-side progress.
+      if (eventType === 'end_a') sideEvents.onEndA?.(data?.ms ?? null);
+      if (eventType === 'end_b') sideEvents.onEndB?.(data?.ms ?? null);
       if (eventType === 'done' && data && onDone) onDone(data);
       if (eventType === 'error' && data && onError) onError(new Error(data.message));
     }
@@ -335,10 +383,13 @@ export async function voteBattle(battleId, winner) {
  * Triggers automated AI Judge evaluation for a battle
  */
 export async function triggerAIJudge(battleId) {
+  // The judge can take a while: the backend gives each judge model up to 25 s before falling
+  // back to the next one, so the default 15 s request timeout would cut it off.
   const res = await authFetch(`${API_BASE}/evaluations/judge`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ battleId })
+    body: JSON.stringify({ battleId }),
+    signal: AbortSignal.timeout(90000),
   });
 
   const data = await res.json();
@@ -349,19 +400,49 @@ export async function triggerAIJudge(battleId) {
 }
 
 /**
- * Fetches current Elo leaderboard with optional category filter
+ * Fetches the leaderboard: { models, meta }.
+ * Ratings are Bradley-Terry with 95% intervals. Demo battles from the seed script are hidden
+ * unless includeDemo is true.
  */
-export async function getLeaderboard(category = 'All') {
-  const url = category && category !== 'All'
-    ? `${API_BASE}/leaderboard?category=${encodeURIComponent(category)}`
-    : `${API_BASE}/leaderboard`;
-
-  const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+export async function getLeaderboard(category = 'All', { includeDemo = false } = {}) {
+  const params = new URLSearchParams();
+  if (category && category !== 'All') params.set('category', category);
+  if (includeDemo) params.set('includeDemo', 'true');
+  const qs = params.toString();
+  const res = await fetch(`${API_BASE}/leaderboard${qs ? `?${qs}` : ''}`, { signal: AbortSignal.timeout(15000) });
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.message || 'Failed to fetch leaderboard');
   }
-  return Array.isArray(data.data) ? data.data : [];
+  return {
+    models: Array.isArray(data.data?.models) ? data.data.models : [],
+    meta: data.data?.meta ?? null,
+  };
+}
+
+/**
+ * Reference leaderboard computed offline from 57k public Chatbot Arena votes
+ * (experiments/run_experiments.py writes it to frontend/public).
+ */
+const staticJsonCache = new Map();
+
+/** Static JSON shipped with the app; fetched once per page load and shared (failed loads are retried). */
+function getStaticJson(file, missingMessage) {
+  if (!staticJsonCache.has(file)) {
+    const p = fetch(`${import.meta.env.BASE_URL}${file}`, { signal: AbortSignal.timeout(10000) })
+      .then((res) => { if (!res.ok) throw new Error(missingMessage); return res.json(); })
+      .catch((err) => { staticJsonCache.delete(file); throw err; });
+    staticJsonCache.set(file, p);
+  }
+  return staticJsonCache.get(file);
+}
+
+export function getReferenceLeaderboard() {
+  return getStaticJson('reference-leaderboard.json', 'Reference leaderboard not found. Run experiments/run_experiments.py');
+}
+
+export function getFindings() {
+  return getStaticJson('findings.json', 'findings.json not found. Run experiments/run_experiments.py');
 }
 
 /**
@@ -489,7 +570,7 @@ export async function getServiceHealth() {
     }
     const data = await res.json();
     return data.data || data;
-  } catch (err) {
+  } catch {
     return {
       status: 'healthy',
       configuredProviders: ['openrouter', 'groq', 'gemini']
@@ -498,3 +579,23 @@ export async function getServiceHealth() {
 }
 
 
+
+/**
+ * Lightweight status for the app shell: is the API up, and is the database reachable?
+ * Never throws. A cold Neon database reports database !== 'connected' for a few seconds.
+ */
+export async function getSystemStatus() {
+  try {
+    const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(15000) });
+    const body = await res.json().catch(() => ({}));
+    const data = body.data || body;
+    return {
+      api: true,
+      database: data.database === 'connected' ? 'connected' : 'waking',
+      providers: data.configuredProviders || [],
+      aiMode: data.aiMode || 'live',
+    };
+  } catch {
+    return { api: false, database: 'unknown', providers: [], aiMode: 'live' };
+  }
+}

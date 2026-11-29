@@ -1,0 +1,39 @@
+.axis {
+  position: relative;
+  height: 1.25rem;
+  font-size: var(--text-xs);
+  color: var(--graphite);
+
+}
+.tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+
+.plot {
+  position: relative;
+  height: 1.5rem;
+  min-width: 8rem;
+}
+.grid {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: var(--rule);
+}
+.band {
+  position: absolute;
+  top: 50%;
+  height: 8px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: rgb(110 162 255 / 0.35);
+}
+.dot {
+  position: absolute;
+  top: 50%;
+  width: 11px; height: 11px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--ink-strong);
+  box-shadow: 0 0 0 2px var(--sheet);
+}
+.dotEmphasis { width: 13px; height: 13px; }
+.dotHollow { background: var(--sheet); border: 2px solid var(--ink); }

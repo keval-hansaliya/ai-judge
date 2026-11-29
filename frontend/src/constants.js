@@ -4,14 +4,14 @@
 export const CATEGORIES = ['General', 'Coding', 'Math', 'Reasoning', 'Creative'];
 
 /**
- * Category icons for visually rich category selectors.
+ * Category names mapping (clean textual representation).
  */
 export const CATEGORY_ICONS = {
-  General: '🌐',
-  Coding: '💻',
-  Math: '📐',
-  Reasoning: '🧠',
-  Creative: '🎨',
+  General: 'General',
+  Coding: 'Coding',
+  Math: 'Math',
+  Reasoning: 'Reasoning',
+  Creative: 'Creative',
 };
 
 /**
@@ -31,7 +31,7 @@ export const CATEGORY_PLACEHOLDERS = {
 };
 
 /**
- * Random prompts per category — used by the "Random Prompt" button in the Arena.
+ * Random prompts per category — used by the "Random prompt" button in the Arena.
  */
 export const RANDOM_PROMPTS = {
   General: [
@@ -76,6 +76,12 @@ export const RANDOM_PROMPTS = {
  * @param {string} category
  * @returns {string}
  */
+/** A few distinct example prompts for a topic (used as one-tap suggestions). */
+export function getExamplePrompts(category, n = 3) {
+  const pool = [...(RANDOM_PROMPTS[category] || RANDOM_PROMPTS.General)];
+  return pool.slice(0, n);
+}
+
 export function getRandomPrompt(category) {
   const pool = RANDOM_PROMPTS[category] || RANDOM_PROMPTS.General;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -86,128 +92,138 @@ export function getRandomPrompt(category) {
  */
 export const PROVIDER_META = {
   Groq: {
-    name: 'Groq LPUs',
-    icon: '⚡',
+    name: 'Groq',
     color: '#f97316',
-    bgColor: 'rgba(249, 115, 22, 0.15)',
-    borderColor: 'rgba(249, 115, 22, 0.4)',
-    tag: 'Ultra-Fast LPU',
+    dotColor: '#f97316',
+    bgColor: 'rgba(249, 115, 22, 0.08)',
+    borderColor: '#23272e',
+    tag: 'LPU inference',
   },
   Google: {
-    name: 'Google AI',
-    icon: '♊',
-    color: '#38bdf8',
-    bgColor: 'rgba(56, 189, 248, 0.15)',
-    borderColor: 'rgba(56, 189, 248, 0.4)',
-    tag: 'DeepMind 1M',
+    name: 'Google',
+    color: '#4285f4',
+    dotColor: '#4285f4',
+    bgColor: 'rgba(66, 133, 244, 0.08)',
+    borderColor: '#23272e',
+    tag: 'DeepMind',
   },
   OpenRouter: {
     name: 'OpenRouter',
-    icon: '🌐',
     color: '#a855f7',
-    bgColor: 'rgba(168, 85, 247, 0.15)',
-    borderColor: 'rgba(168, 85, 247, 0.4)',
-    tag: 'Multi-Cloud',
+    dotColor: '#a855f7',
+    bgColor: 'rgba(168, 85, 247, 0.08)',
+    borderColor: '#23272e',
+    tag: 'Gateway',
   },
 };
 
 /**
  * Multi-provider model pool for Named Playground and Arena evaluations.
- * Combines ultra-fast Groq models, Google Gemini, and verified OpenRouter models.
  */
 export const AVAILABLE_MODELS = [
+  // Keep in sync with backend/src/config/freeModels.js (the backend only accepts these).
   // ── Groq (Ultra-Fast LPUs) ──
   {
     id: 'openai/gpt-oss-120b',
     name: 'GPT-OSS 120B (Groq)',
+    shortName: 'GPT-OSS 120B',
     provider: 'Groq',
     contextWindow: '128K',
-    strengths: ['Frontier Reasoning', 'Coding', 'Long Context'],
-    description: 'High-capacity 120-billion parameter open model served with blazing speed on Groq LPUs.',
+    strengths: ['Reasoning', 'Coding', 'Long context'],
+    description: 'High-capacity 120-billion parameter model served on Groq LPUs.',
   },
   {
     id: 'openai/gpt-oss-20b',
     name: 'GPT-OSS 20B (Groq)',
+    shortName: 'GPT-OSS 20B',
     provider: 'Groq',
     contextWindow: '128K',
-    strengths: ['Instant Speed', 'General QA', 'Math'],
-    description: 'Lightweight 20B reasoning model engineered for near-instantaneous token generation.',
+    strengths: ['Low latency', 'General QA', 'Math'],
+    description: 'Lightweight 20B reasoning model engineered for fast token generation.',
   },
   {
     id: 'qwen/qwen3.8-27b',
     name: 'Qwen 3.8 27B (Groq)',
+    shortName: 'Qwen 3.8 27B',
     provider: 'Groq',
     contextWindow: '32K',
     strengths: ['Multilingual', 'STEM', 'Code'],
-    description: "Alibaba's advanced 27B model renowned for deep multilingual comprehension and coding.",
+    description: 'Alibaba 27B model for multilingual comprehension and code synthesis.',
   },
   {
     id: 'allam-2-7b',
     name: 'Allam 2 7B (Groq)',
+    shortName: 'Allam 2 7B',
     provider: 'Groq',
     contextWindow: '8K',
-    strengths: ['Conversational', 'Concise', 'Agile'],
-    description: 'Efficient 7-billion parameter compact model optimized for agile conversational exchanges.',
+    strengths: ['Arabic & English', 'Conversational', 'Fast'],
+    description: 'Compact 7B bilingual Arabic-English model.',
   },
 
-  // ── Google Gemini ──
+  // ── Google Gemini API ──
+  {
+    id: 'gemini-3.5-flash',
+    name: 'Gemini 3.5 Flash (Google)',
+    shortName: 'Gemini 3.5 Flash',
+    provider: 'Google',
+    contextWindow: '1M',
+    strengths: ['Reasoning', 'Coding', '1M context'],
+    description: 'Google flash model with thinking; the strongest model in this lineup on LMArena.',
+  },
   {
     id: 'gemini-3.5-flash-lite',
     name: 'Gemini 3.5 Flash Lite (Google)',
+    shortName: 'Gemini 3.5 Flash Lite',
     provider: 'Google',
     contextWindow: '1M',
-    strengths: ['Massive 1M Context', 'Deep Logic', 'General Knowledge'],
-    description: "Google DeepMind's efficient flash architecture featuring an industry-leading 1-million token context window.",
+    strengths: ['1M context', 'Logic', 'Knowledge'],
+    description: 'Google DeepMind flash architecture featuring a 1-million token context window.',
+  },
+  {
+    id: 'gemini-3.1-flash-lite',
+    name: 'Gemini 3.1 Flash Lite (Google)',
+    shortName: 'Gemini 3.1 Flash Lite',
+    provider: 'Google',
+    contextWindow: '1M',
+    strengths: ['Low latency', 'Summarization', 'High volume'],
+    description: 'Previous-generation lightweight Gemini tuned for fast requests.',
+  },
+  {
+    id: 'gemma-4-26b-a4b-it',
+    name: 'Gemma 4 26B A4B (Google)',
+    shortName: 'Gemma 4 26B',
+    provider: 'Google',
+    contextWindow: '256K',
+    strengths: ['Open weights', 'Efficient MoE', 'General QA'],
+    description: 'Google open-weights mixture-of-experts model (about 4B active parameters).',
   },
 
   // ── OpenRouter Free Models ──
   {
-    id: 'deepseek/deepseek-v4-flash-0731:free',
-    name: 'DeepSeek V4 Flash (Free)',
+    id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    name: 'Nemotron 3 Ultra',
+    shortName: 'Nemotron 3 Ultra',
     provider: 'OpenRouter',
-    contextWindow: '64K',
-    strengths: ['Mathematical Logic', 'Code Synthesis'],
-    description: "DeepSeek's next-generation flash model optimized for technical reasoning and algorithmic analysis.",
+    contextWindow: '1M',
+    strengths: ['Reasoning', 'Instruction following', 'Long context'],
+    description: 'NVIDIA largest open model (550B total, 55B active).',
+  },
+  {
+    id: 'nvidia/nemotron-3.5-super-vl:free',
+    name: 'Nemotron 3.5 Super',
+    shortName: 'Nemotron 3.5 Super',
+    provider: 'OpenRouter',
+    contextWindow: '1M',
+    strengths: ['Technical QA', 'Agentic tasks'],
+    description: 'NVIDIA mid-size 120B (12B active) vision-language model, used for text.',
   },
   {
     id: 'nvidia/nemotron-3.5-lightning:free',
-    name: 'Nemotron 3.5 Lightning (Free)',
+    name: 'Nemotron 3.5 Lightning',
+    shortName: 'Nemotron 3.5 Lightning',
     provider: 'OpenRouter',
-    contextWindow: '128K',
-    strengths: ['Instruction Adherence', 'Technical QA'],
-    description: "NVIDIA's customized open architecture tuned for precise instruction following.",
-  },
-  {
-    id: 'liquid/lfm-2.5-2.6b:free',
-    name: 'Liquid LFM 2.5 (Free)',
-    provider: 'OpenRouter',
-    contextWindow: '32K',
-    strengths: ['Dynamic Memory', 'Non-Transformer'],
-    description: "Liquid AI's non-transformer architecture offering continuous state-space neural modeling.",
-  },
-  {
-    id: 'inclusionai/ling-3.0-flash-fin:free',
-    name: 'Ling 3.0 Flash Fin (Free)',
-    provider: 'OpenRouter',
-    contextWindow: '32K',
-    strengths: ['Financial Analysis', 'Quantitative Logic'],
-    description: 'Domain-specialized financial and numerical analysis language model.',
-  },
-  {
-    id: 'cohere/north-mini-code:free',
-    name: 'Cohere North Mini Code (Free)',
-    provider: 'OpenRouter',
-    contextWindow: '32K',
-    strengths: ['Code Review', 'Bug Fixing', 'Python/JS'],
-    description: "Cohere's code-specialized miniature model engineered for software engineering prompts.",
-  },
-  {
-    id: 'dots-studio/dots-3-note-preview:free',
-    name: 'Dots 3 Note Preview (Free)',
-    provider: 'OpenRouter',
-    contextWindow: '32K',
-    strengths: ['Creative Drafting', 'Summarization'],
-    description: 'Specialized text synthesizer tailored for structured notes and creative drafting.',
+    contextWindow: '1M',
+    strengths: ['Instruction following', 'Technical QA', 'Speed'],
+    description: 'NVIDIA small, fast 30B (3B active) model.',
   },
 ];
-

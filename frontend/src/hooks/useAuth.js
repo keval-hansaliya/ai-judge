@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getCurrentUser, loginUser, registerUser, logoutUser, ensureAuth } from '../api.js';
-import { addToast } from '../components/Toast.jsx';
+import { addToast } from '../ui/toastStore.js';
 
 export function useAuth() {
   const [user, setUser] = useState(null);
@@ -21,7 +21,7 @@ export function useAuth() {
         await ensureAuth(true);
         const guestProfile = await getCurrentUser();
         setUser(guestProfile);
-      } catch (e) {
+      } catch {
         setUser(null);
       }
     } finally {
@@ -33,32 +33,21 @@ export function useAuth() {
     checkAuth();
   }, [checkAuth]);
 
-  // Login handler
+  // Login / register: errors propagate to the sign-in dialog, which shows them next to the form.
   const login = async (email, password) => {
-    try {
-      const data = await loginUser({ email, password });
-      setUser({ ...data.user, isGuest: false });
-      setIsAuthModalOpen(false);
-      addToast(`Welcome back, ${data.user.name || 'Evaluator'}!`, 'success');
-      return data;
-    } catch (err) {
-      addToast(err.message || 'Login failed', 'error');
-      throw err;
-    }
+    const data = await loginUser({ email, password });
+    setUser({ ...data.user, isGuest: false });
+    setIsAuthModalOpen(false);
+    addToast(`Signed in as ${data.user.name || data.user.email}.`, 'success');
+    return data;
   };
 
-  // Register handler
   const register = async (name, email, password) => {
-    try {
-      const data = await registerUser({ name, email, password });
-      setUser({ ...data.user, isGuest: false });
-      setIsAuthModalOpen(false);
-      addToast(`Account created! Welcome to LM Arena, ${data.user.name}!`, 'success');
-      return data;
-    } catch (err) {
-      addToast(err.message || 'Registration failed', 'error');
-      throw err;
-    }
+    const data = await registerUser({ name, email, password });
+    setUser({ ...data.user, isGuest: false });
+    setIsAuthModalOpen(false);
+    addToast(`Account created. Signed in as ${data.user.name}.`, 'success');
+    return data;
   };
 
   // Logout handler
