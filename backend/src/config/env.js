@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { ApiError } from '../utils/ApiError.js';
+import { getAiMode, getCacheMode } from './aiMode.js';
 
 const requiredEnv = [
   "POSTGRES_URI",
@@ -8,18 +8,27 @@ const requiredEnv = [
   "PORT",
 ];
 
-for(const key of requiredEnv) {
-  if(!process.env[key]) {
-    throw new ApiError(400, `Missing required environment variable: ${key}`);
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    throw new Error(`Missing required environment variable: ${key}`);
   }
 }
 
-if (!process.env.GROQ_API_KEY && !process.env.GEMINI_API_KEY && !process.env.OPENROUTER_API_KEY) {
-  throw new ApiError(400, "At least one AI provider API key (GROQ_API_KEY, GEMINI_API_KEY, or OPENROUTER_API_KEY) must be configured.");
+const aiMode = getAiMode();
+
+if (aiMode === 'mock' && process.env.NODE_ENV === 'production') {
+  throw new Error("AI_MODE=mock is for development and tests only and cannot run with NODE_ENV=production.");
+}
+
+// Cloud keys are only needed when real cloud models are called.
+if (aiMode === 'live' && !process.env.GROQ_API_KEY && !process.env.GEMINI_API_KEY && !process.env.OPENROUTER_API_KEY) {
+  throw new Error("At least one AI provider API key (GROQ_API_KEY, GEMINI_API_KEY, or OPENROUTER_API_KEY) must be configured. For offline development set AI_MODE=ollama or AI_MODE=mock.");
 }
 
 export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',
+  AI_MODE: aiMode,
+  AI_CACHE: getCacheMode(),
   POSTGRES_URI: process.env.POSTGRES_URI,
   DATABASE_URL: process.env.DATABASE_URL,
   JWT_SECRET: process.env.JWT_SECRET,

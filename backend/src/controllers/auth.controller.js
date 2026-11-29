@@ -11,9 +11,10 @@ import { validatePassword } from '../utils/passwordValidator.js';
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, password } = req.body ?? {};
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
-  if (!name || name.trim() === "") {
+  if (!name || typeof name !== 'string' || name.trim() === "") {
     throw new ApiError(400, "Name is required");
   }
 
@@ -43,7 +44,7 @@ export const register = asyncHandler(async (req, res) => {
   const user = await prisma.user.create({
     data: {
       name: name.trim(),
-      email: email.trim().toLowerCase(),
+      email,
       password: hashedPassword
     },
     select: {
@@ -85,9 +86,9 @@ export const register = asyncHandler(async (req, res) => {
 });
 
 export const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body ?? {};
 
-  if (!email || !password) {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     throw new ApiError(400, "Email and password are required");
   }
 

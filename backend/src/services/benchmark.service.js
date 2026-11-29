@@ -3,6 +3,7 @@ import { generateResponse } from './ai.service.js';
 import { evaluateBattle } from './judge.service.js';
 import { BENCHMARK_HYPERPARAMETERS } from '../config/hyperparameters.js';
 import { FREE_MODELS } from '../config/freeModels.js';
+import { activeModelsWhere } from './modelCatalog.js';
 
 // Standardized benchmark prompts covering major core domains
 export const BENCHMARK_PROMPTS = [
@@ -57,7 +58,7 @@ try {
  * under strictly identical, deterministic hyperparameters (temp=0.0).
  */
 export async function runStandardBenchmark() {
-  const models = await prisma.model.findMany();
+  const models = await prisma.model.findMany({ where: activeModelsWhere() });
   const modelsToTest = models.length > 0 ? models : FREE_MODELS.map((m, idx) => ({ ...m, id: idx + 1 }));
 
   const benchmarkId = `bm_${Date.now()}`;
@@ -79,6 +80,7 @@ export async function runStandardBenchmark() {
         overallScore: 0
       },
       totalTests: 0,
+      generatedCount: 0,
       totalLatencyMs: 0,
       totalChars: 0,
       truncationCount: 0,
@@ -118,6 +120,7 @@ export async function runStandardBenchmark() {
         };
 
         modelStats[m.id].totalLatencyMs += latencyMs;
+        modelStats[m.id].generatedCount += 1;
         modelStats[m.id].totalChars += text.length;
         if (isTruncated) modelStats[m.id].truncationCount++;
       } catch (err) {
@@ -125,7 +128,7 @@ export async function runStandardBenchmark() {
         responses[m.id] = {
           modelId: m.id,
           name: m.name,
-          text: `[Error generating response: ${err.message}]`,
+          text: '',
           latencyMs: 0,
           isTruncated: false,
           error: err.message
@@ -133,38 +136,51 @@ export async function runStandardBenchmark() {
       }
     }));
 
-    // 2. Score each model using the deterministic AI Judge concurrently
+    // 2. Score each model with the AI Judge against its neighbour.
+    //    Failed generations and unavailable judges are recorded but never scored:
+    //    a made-up score would be worse than no score.
     const testedModelIds = Object.keys(responses);
     await Promise.all(testedModelIds.map(async (currentId, i) => {
-      const competitorId = testedModelIds[(i + 1) % testedModelIds.length]; // compare cyclically with neighbor
       const curr = responses[currentId];
-      const comp = responses[competitorId];
+      const comp = responses[testedModelIds[(i + 1) % testedModelIds.length]];
 
-      const judgeEval = await evaluateBattle(
-        benchPrompt.prompt,
-        curr.text,
-        comp.text
-      );
-
-      const currentScore = judgeEval.modelA || { accuracy: 7, formatting: 7, logic: 7, conciseness: 7, overallScore: 7 };
-
-      modelStats[currentId].scores.accuracy += currentScore.accuracy;
-      modelStats[currentId].scores.formatting += currentScore.formatting;
-      modelStats[currentId].scores.logic += currentScore.logic;
-      modelStats[currentId].scores.conciseness += currentScore.conciseness;
-      modelStats[currentId].scores.overallScore += currentScore.overallScore;
-      modelStats[currentId].totalTests += 1;
-
-      modelStats[currentId].evaluations.push({
+      const evaluation = {
         promptId: benchPrompt.id,
         category: benchPrompt.category,
         title: benchPrompt.title,
         response: curr.text,
         latencyMs: curr.latencyMs,
         isTruncated: curr.isTruncated,
-        score: currentScore,
-        judgeReasoning: judgeEval.reasoning
-      });
+        score: null,
+        judgeReasoning: null,
+        status: 'scored'
+      };
+
+      if (curr.error) {
+        evaluation.status = 'generation_failed';
+        evaluation.judgeReasoning = curr.error;
+      } else if (comp.error || comp === curr) {
+        evaluation.status = 'no_opponent';
+        evaluation.judgeReasoning = 'Opponent response unavailable; not scored.';
+      } else {
+        try {
+          const judgeEval = await evaluateBattle(benchPrompt.prompt, curr.text, comp.text);
+          const s = judgeEval.modelA;
+          modelStats[currentId].scores.accuracy += s.accuracy;
+          modelStats[currentId].scores.formatting += s.formatting;
+          modelStats[currentId].scores.logic += s.logic;
+          modelStats[currentId].scores.conciseness += s.conciseness;
+          modelStats[currentId].scores.overallScore += s.overallScore;
+          modelStats[currentId].totalTests += 1;
+          evaluation.score = s;
+          evaluation.judgeReasoning = judgeEval.reasoning;
+        } catch (judgeErr) {
+          evaluation.status = 'judge_unavailable';
+          evaluation.judgeReasoning = judgeErr.message;
+        }
+      }
+
+      modelStats[currentId].evaluations.push(evaluation);
     }));
 
     promptResults.push({
@@ -179,32 +195,33 @@ export async function runStandardBenchmark() {
   // 3. Compute normalized averages and rankings
   const rankings = Object.values(modelStats).map((stat) => {
     const tests = Math.max(stat.totalTests, 1);
+    const scored = stat.totalTests > 0;
     const avgAccuracy = Math.round((stat.scores.accuracy / tests) * 10) / 10;
     const avgFormatting = Math.round((stat.scores.formatting / tests) * 10) / 10;
     const avgLogic = Math.round((stat.scores.logic / tests) * 10) / 10;
     const avgConciseness = Math.round((stat.scores.conciseness / tests) * 10) / 10;
     const avgOverallScore = Math.round((stat.scores.overallScore / tests) * 100) / 100;
-    const avgLatencyMs = Math.round(stat.totalLatencyMs / tests);
 
     return {
       modelId: stat.modelId,
       name: stat.name,
       provider: stat.provider,
       openRouterModelId: stat.openRouterModelId,
-      overallScore: avgOverallScore,
+      overallScore: scored ? avgOverallScore : null,
+      scoredPrompts: stat.totalTests,
       accuracy: avgAccuracy,
       formatting: avgFormatting,
       logic: avgLogic,
       conciseness: avgConciseness,
-      avgLatencyMs,
+      avgLatencyMs: Math.round(stat.totalLatencyMs / Math.max(stat.generatedCount, 1)),
       truncationCount: stat.truncationCount,
-      totalPromptsTested: tests,
+      totalPromptsTested: stat.totalTests,
       evaluations: stat.evaluations
     };
   });
 
-  // Sort by overall score descending
-  rankings.sort((a, b) => b.overallScore - a.overallScore);
+  // Sort by overall score descending; unscored models go last.
+  rankings.sort((a, b) => (b.overallScore ?? -1) - (a.overallScore ?? -1));
 
   // Assign rank numbers
   rankings.forEach((r, idx) => {

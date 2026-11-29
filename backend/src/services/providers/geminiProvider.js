@@ -1,260 +1,130 @@
-import { BaseProvider } from './baseProvider.js';
-import { env } from '../../config/env.js';
-import { ApiError } from '../../utils/ApiError.js';
+import { ProviderError, errorFromResponse, errorFromException } from './providerError.js';
+import { toMessages, readSSE } from './textUtils.js';
+import { MAX_OUTPUT_TOKENS } from './openAICompatibleProvider.js';
 import { ARENA_HYPERPARAMETERS } from '../../config/hyperparameters.js';
 
-export class GeminiProvider extends BaseProvider {
-  /**
-   * Formats chat messages or prompt string into Gemini API format.
-   */
+const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+
+export class GeminiProvider {
+  constructor() {
+    this.name = 'gemini';
+  }
+
   _formatContents(promptOrMessages) {
-    const messages = Array.isArray(promptOrMessages)
-      ? promptOrMessages
-      : [{ role: "user", content: promptOrMessages }];
-
-    let systemInstruction = undefined;
+    let systemInstruction;
     const contents = [];
-
-    for (const msg of messages) {
+    for (const msg of toMessages(promptOrMessages)) {
       if (msg.role === 'system') {
         systemInstruction = { parts: [{ text: msg.content }] };
       } else {
-        contents.push({
-          role: msg.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: msg.content }]
-        });
+        contents.push({ role: msg.role === 'assistant' ? 'model' : 'user', parts: [{ text: msg.content }] });
       }
     }
-
-    // If contents array is empty (e.g. only system message), provide empty user turn
-    if (contents.length === 0) {
-      contents.push({ role: 'user', parts: [{ text: '' }] });
-    }
-
+    if (contents.length === 0) contents.push({ role: 'user', parts: [{ text: '' }] });
     return { contents, systemInstruction };
   }
 
-  /**
-   * Normalizes model ID to start with models/
-   */
   _normalizeModelId(modelId) {
     return modelId.startsWith('models/') ? modelId : `models/${modelId}`;
   }
 
-  /**
-   * Generates a non-streaming response from Google Gemini with standardized hyperparameters.
-   */
-  async generateResponse(modelId, promptOrMessages, options = {}) {
-    if (!env.GEMINI_API_KEY) {
-      throw new ApiError(500, "GEMINI_API_KEY is not configured in backend environment.");
+  async _post(modelId, method, options, promptOrMessages) {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) {
+      throw new ProviderError({ kind: 'config', provider: this.name, modelId, message: 'gemini is not configured (missing GEMINI_API_KEY).' });
     }
 
-    const startTime = Date.now();
+    const { contents, systemInstruction } = this._formatContents(promptOrMessages);
+    const temperature = options.temperature ?? ARENA_HYPERPARAMETERS.temperature;
+    const top_p = options.top_p ?? ARENA_HYPERPARAMETERS.top_p;
+    // Gemini "thinking" models spend output tokens on hidden reasoning, so a small budget
+    // yields empty answers. Use the shared ceiling instead of the caller's smaller value.
+    const max_tokens = MAX_OUTPUT_TOKENS;
+
+    const body = {
+      contents,
+      generationConfig: {
+        temperature,
+        topP: top_p,
+        maxOutputTokens: max_tokens,
+        ...(options.expectJson ? { responseMimeType: 'application/json' } : {}),
+      },
+      ...(systemInstruction ? { systemInstruction } : {}),
+    };
+
+    const url = `${BASE_URL}/${this._normalizeModelId(modelId)}:${method}`;
+    const init = {
+      method: 'POST',
+      // Key in a header, not the URL, so it never shows up in logs.
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000),
+    };
+
+    let response;
     try {
-      const normalizedModel = this._normalizeModelId(modelId);
-      const { contents, systemInstruction } = this._formatContents(promptOrMessages);
-
-      const temperature = options.temperature ?? ARENA_HYPERPARAMETERS.temperature;
-      const top_p = options.top_p ?? ARENA_HYPERPARAMETERS.top_p;
-      const max_tokens = Math.max(options.max_tokens ?? ARENA_HYPERPARAMETERS.max_tokens, 2048);
-
-      const bodyPayload = {
-        contents,
-        generationConfig: {
-          temperature,
-          topP: top_p,
-          maxOutputTokens: max_tokens
-        }
-      };
-
-      if (systemInstruction) {
-        bodyPayload.systemInstruction = systemInstruction;
+      response = await fetch(url, init);
+      // One quick retry on a transient 503. Never retry 429: it just burns more quota.
+      if (response.status === 503) {
+        await new Promise((r) => setTimeout(r, 800));
+        response = await fetch(url, { ...init, signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000) });
       }
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/${normalizedModel}:generateContent?key=${env.GEMINI_API_KEY}`;
-      let response;
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(bodyPayload)
-        });
-
-        if (response.ok || (response.status !== 503 && response.status !== 429)) {
-          break;
-        }
-
-        if (attempt < 3) {
-          await new Promise(r => setTimeout(r, 600 * attempt));
-        }
-      }
-
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        let rawMsg = errorData.error?.message || `HTTP error! Status: ${response.status}`;
-        if (response.status === 429 || rawMsg.toLowerCase().includes('quota') || rawMsg.toLowerCase().includes('rate')) {
-          rawMsg = `Gemini free quota / rate limit reached for ${normalizedModel} (Google free tier limit reached). Please try Groq models or wait a moment.`;
-        }
-        throw new ApiError(
-          502,
-          `Gemini API failure: ${rawMsg}`,
-          errorData.error ? [errorData.error] : []
-        );
-      }
-
-      const data = await response.json();
-      const candidate = data.candidates?.[0];
-      const textParts = candidate?.content?.parts || [];
-      const text = textParts.map(p => p.text || '').join('').trim();
-      const finishReason = candidate?.finishReason || "STOP";
-      const isTruncated = finishReason === "MAX_TOKENS";
-      const latencyMs = Date.now() - startTime;
-
-      if (!text) {
-        throw new ApiError(502, "Gemini model returned an empty response.");
-      }
-
-      if (options.includeMetadata) {
-        return {
-          text,
-          latencyMs,
-          finishReason,
-          isTruncated,
-          usage: data.usageMetadata || null,
-          hyperparameters: { temperature, top_p, max_tokens }
-        };
-      }
-
-      return text;
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      throw new ApiError(
-        502,
-        `Gemini failed to generate response: ${error.message}`,
-        [error.message]
-      );
+    } catch (err) {
+      throw errorFromException(this.name, modelId, err);
     }
+    if (!response.ok) throw await errorFromResponse(this.name, modelId, response);
+    return { response, hyperparameters: { temperature, top_p, max_tokens } };
   }
 
-  /**
-   * Streams token responses from Google Gemini via SSE with standardized hyperparameters.
-   */
-  async streamResponse(modelId, promptOrMessages, onChunk, options = {}) {
-    if (!env.GEMINI_API_KEY) {
-      throw new ApiError(500, "GEMINI_API_KEY is not configured in backend environment.");
-    }
+  async generateResponse(modelId, promptOrMessages, options = {}) {
+    const start = Date.now();
+    const { response, hyperparameters } = await this._post(modelId, 'generateContent', options, promptOrMessages);
 
-    const startTime = Date.now();
+    let data;
     try {
-      const normalizedModel = this._normalizeModelId(modelId);
-      const { contents, systemInstruction } = this._formatContents(promptOrMessages);
-
-      const temperature = options.temperature ?? ARENA_HYPERPARAMETERS.temperature;
-      const top_p = options.top_p ?? ARENA_HYPERPARAMETERS.top_p;
-      const max_tokens = Math.max(options.max_tokens ?? ARENA_HYPERPARAMETERS.max_tokens, 2048);
-
-      const bodyPayload = {
-        contents,
-        generationConfig: {
-          temperature,
-          topP: top_p,
-          maxOutputTokens: max_tokens
-        }
-      };
-
-      if (systemInstruction) {
-        bodyPayload.systemInstruction = systemInstruction;
-      }
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/${normalizedModel}:streamGenerateContent?alt=sse&key=${env.GEMINI_API_KEY}`;
-      let response;
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(bodyPayload)
-        });
-
-        if (response.ok || (response.status !== 503 && response.status !== 429)) {
-          break;
-        }
-
-        if (attempt < 3) {
-          await new Promise(r => setTimeout(r, 600 * attempt));
-        }
-      }
-
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        let rawMsg = errorData.error?.message || `HTTP error! Status: ${response.status}`;
-        if (response.status === 429 || rawMsg.toLowerCase().includes('quota') || rawMsg.toLowerCase().includes('rate')) {
-          rawMsg = `Gemini free quota / rate limit reached for ${normalizedModel} (Google free tier limit reached). Please try Groq models or wait a moment.`;
-        }
-        throw new ApiError(
-          502,
-          `Gemini API streaming failure: ${rawMsg}`
-        );
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder("utf-8");
-      let buffer = "";
-      let fullText = "";
-      let finishReason = null;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop();
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed.startsWith(":")) continue;
-
-          if (trimmed.startsWith("data: ")) {
-            try {
-              const json = JSON.parse(trimmed.slice(6));
-              const candidate = json.candidates?.[0];
-              const parts = candidate?.content?.parts || [];
-              const chunk = parts.map(p => p.text || '').join('');
-
-              if (candidate?.finishReason) {
-                finishReason = candidate.finishReason;
-              }
-
-              if (chunk) {
-                fullText += chunk;
-                if (typeof onChunk === 'function') onChunk(chunk);
-              }
-            } catch (e) {
-              // ignore partial chunk JSON parse errors
-            }
-          }
-        }
-      }
-
-      const latencyMs = Date.now() - startTime;
-      const isTruncated = finishReason === "MAX_TOKENS";
-
-      if (options.includeMetadata) {
-        return {
-          text: fullText,
-          latencyMs,
-          finishReason: finishReason || "STOP",
-          isTruncated,
-          hyperparameters: { temperature, top_p, max_tokens }
-        };
-      }
-
-      return fullText;
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      throw new ApiError(502, `Gemini streaming error: ${error.message}`);
+      data = await response.json();
+    } catch (err) {
+      throw errorFromException(this.name, modelId, err);
     }
+    const candidate = data.candidates?.[0];
+    const text = (candidate?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('').trim();
+    if (!text) {
+      throw new ProviderError({ kind: 'empty', provider: this.name, modelId, message: `gemini (${modelId}) returned an empty response (finishReason: ${candidate?.finishReason || 'unknown'}).` });
+    }
+
+    const finishReason = candidate?.finishReason || 'STOP';
+    if (options.includeMetadata) {
+      return { text, latencyMs: Date.now() - start, finishReason, isTruncated: finishReason === 'MAX_TOKENS', usage: data.usageMetadata || null, hyperparameters };
+    }
+    return text;
+  }
+
+  async streamResponse(modelId, promptOrMessages, onChunk, options = {}) {
+    const start = Date.now();
+    const { response, hyperparameters } = await this._post(modelId, 'streamGenerateContent?alt=sse', options, promptOrMessages);
+
+    let fullText = '';
+    let finishReason = null;
+    try {
+      await readSSE(response.body, (json) => {
+        const candidate = json.candidates?.[0];
+        if (candidate?.finishReason) finishReason = candidate.finishReason;
+        const chunk = (candidate?.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('');
+        if (chunk) {
+          fullText += chunk;
+          if (typeof onChunk === 'function') onChunk(chunk);
+        }
+      });
+    } catch (err) {
+      throw errorFromException(this.name, modelId, err);
+    }
+
+    if (!fullText.trim()) {
+      throw new ProviderError({ kind: 'empty', provider: this.name, modelId, message: `gemini (${modelId}) streamed an empty response.` });
+    }
+    if (options.includeMetadata) {
+      return { text: fullText, latencyMs: Date.now() - start, finishReason: finishReason || 'STOP', isTruncated: finishReason === 'MAX_TOKENS', hyperparameters };
+    }
+    return fullText;
   }
 }

@@ -1,148 +1,107 @@
-import { generateResponse } from './ai.service.js';
+import { createHash } from 'crypto';
+import { generateResponse, msUntilModelAvailable } from './ai.service.js';
+import { runWithFallback } from './fallback.service.js';
+import { parseJudgeOutput } from './judgeParser.js';
+import { ProviderError } from './providers/providerError.js';
 import { ApiError } from '../utils/ApiError.js';
 import { JUDGE_HYPERPARAMETERS } from '../config/hyperparameters.js';
 
-const JUDGE_PROVIDER = "gemini";
-const JUDGE_MODEL = "models/gemini-3.6-flash";
-const FALLBACK_PROVIDER = "openrouter";
-const FALLBACK_MODEL = "liquid/lfm-2.5-2.6b:free";
+/**
+ * Judge models, strongest first. Small models make poor judges, so there is no tiny-model
+ * fallback: if none of these is available the judge reports "unavailable" instead of guessing.
+ */
+export const JUDGE_MODELS = [
+  { id: 'judge-gemini', name: 'Gemini Flash (judge)', provider: 'gemini', modelId: 'models/gemini-3.6-flash' },
+  { id: 'judge-groq', name: 'GPT-OSS 120B (judge)', provider: 'groq', modelId: 'openai/gpt-oss-120b' },
+];
 
 const JUDGE_SYSTEM_PROMPT = `You are an expert AI Benchmark Judge. Compare Response A and Response B to the user prompt.
-Evaluate both responses across 4 criteria: Accuracy, Formatting, Logic, Conciseness (each scored 1-10).
-Declare a winner ("A", "B", or "TIE").
-Provide a concise reasoning summary explaining your decision.
+Evaluate both responses across 4 criteria: Accuracy, Formatting, Logic, Conciseness (each an integer 1-10).
+Judge only the content. Ignore response order and length unless length hurts quality.
+Declare a winner ("A", "B", or "TIE") and give a concise reasoning summary.
 
-Your output MUST be a valid JSON object matching this exact format:
+Output ONLY a JSON object in exactly this format:
 {
-  "modelA": {
-    "accuracy": 8,
-    "formatting": 9,
-    "logic": 8,
-    "conciseness": 7,
-    "overallScore": 8.0
-  },
-  "modelB": {
-    "accuracy": 9,
-    "formatting": 8,
-    "logic": 9,
-    "conciseness": 9,
-    "overallScore": 8.75
-  },
+  "modelA": { "accuracy": 8, "formatting": 9, "logic": 8, "conciseness": 7 },
+  "modelB": { "accuracy": 9, "formatting": 8, "logic": 9, "conciseness": 9 },
   "verdict": "B",
-  "reasoning": "Model B provided a more precise answer with higher conciseness."
+  "reasoning": "Model B provided a more precise answer."
+}`;
+
+// Judge runs at temperature 0, so the same inputs give the same verdict: cache it and never
+// pay quota twice for one battle.
+const CACHE_LIMIT = 500;
+const judgeCache = new Map();
+
+function cacheKey(prompt, a, b) {
+  return createHash('sha256').update(JSON.stringify([prompt, a, b])).digest('hex');
 }
-Output strictly valid JSON. Do not include any text outside the JSON object.`;
+
+// A judge model that is overloaded or too slow is skipped for a while, so the next verdict goes
+// straight to a working judge instead of waiting on the same failure again.
+const ATTEMPT_TIMEOUT_MS = 25_000;
+const SLOW_JUDGE_COOLDOWN_MS = 2 * 60_000;
+const judgeCooldownUntil = new Map();
+
+function judgeMsUntilAvailable(m) {
+  const local = Math.max(0, (judgeCooldownUntil.get(m.id) ?? 0) - Date.now());
+  return Math.max(local, msUntilModelAvailable(m.provider, m.modelId));
+}
+
+function remember(key, value) {
+  judgeCache.set(key, value);
+  if (judgeCache.size > CACHE_LIMIT) judgeCache.delete(judgeCache.keys().next().value);
+}
 
 /**
- * Runs automated AI Judge evaluation on prompt & responses with deterministic hyperparameters (temp=0.0).
+ * Evaluates two responses with an LLM judge.
+ * Throws ApiError(503) when no judge is available. It never invents a verdict.
  */
 export async function evaluateBattle(prompt, responseA, responseB) {
-  const userContent = `PROMPT:
-${prompt}
-
-RESPONSE A:
-${responseA}
-
-RESPONSE B:
-${responseB}`;
+  const key = cacheKey(prompt, responseA, responseB);
+  if (judgeCache.has(key)) return { ...judgeCache.get(key), cached: true };
 
   const messages = [
-    { role: "system", content: JUDGE_SYSTEM_PROMPT },
-    { role: "user", content: userContent }
+    { role: 'system', content: JUDGE_SYSTEM_PROMPT },
+    { role: 'user', content: `PROMPT:\n${prompt}\n\nRESPONSE A:\n${responseA}\n\nRESPONSE B:\n${responseB}` },
   ];
+  const options = { ...JUDGE_HYPERPARAMETERS, max_tokens: 800, expectJson: true };
 
-  // Strictly pin the judge to deterministic hyperparameters (temp: 0.0)
-  const judgeOptions = {
-    ...JUDGE_HYPERPARAMETERS,
-    max_tokens: 600
-  };
-
+  const [primary, ...rest] = JUDGE_MODELS;
   try {
-    let rawText = "";
-    try {
-      rawText = await generateResponse(JUDGE_PROVIDER, JUDGE_MODEL, messages, judgeOptions);
-    } catch (primaryErr) {
-      console.warn(`Primary judge (${JUDGE_MODEL}) failed: ${primaryErr.message}. Trying fallback (${FALLBACK_MODEL})...`);
-      rawText = await generateResponse(FALLBACK_PROVIDER, FALLBACK_MODEL, messages, judgeOptions);
-    }
-
-    let cleanJson = (rawText || "").trim();
-    if (cleanJson.includes("```json")) {
-      cleanJson = cleanJson.split("```json")[1].split("```")[0].trim();
-    } else if (cleanJson.includes("```")) {
-      cleanJson = cleanJson.split("```")[1].split("```")[0].trim();
-    }
-
-    const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      cleanJson = jsonMatch[0];
-    }
-
-    const parsed = JSON.parse(cleanJson);
-    if (parsed.modelA && parsed.modelB && parsed.verdict) {
-      return parsed;
-    }
-    throw new Error("Missing required evaluation keys in parsed JSON");
-  } catch (err) {
-    console.log(`ℹ️ AI Judge LLM evaluation unavailable (${err.message}). Using Heuristic AI Judge Evaluator...`);
-    
-    // Heuristic benchmark evaluation with dynamic, differentiated multi-criteria scoring
-    const textA = (responseA || "").trim();
-    const textB = (responseB || "").trim();
-    const lenA = textA.length;
-    const lenB = textB.length;
-
-    const isErrA = !textA || textA.startsWith("[Error") || textA.startsWith("HTTP error");
-    const isErrB = !textB || textB.startsWith("[Error") || textB.startsWith("HTTP error");
-
-    const evalText = (text, len, isErr) => {
-      if (isErr) {
-        return { accuracy: 2, formatting: 3, logic: 2, conciseness: 4, overallScore: 2.75 };
+    const { model, result } = await runWithFallback(
+      primary,
+      JUDGE_MODELS,
+      async (m) => {
+        let raw;
+        try {
+          raw = await generateResponse(m.provider, m.modelId, messages, { ...options, signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) });
+        } catch (err) {
+          if (err instanceof ProviderError && (err.kind === 'overloaded' || err.kind === 'network')) {
+            judgeCooldownUntil.set(m.id, Date.now() + SLOW_JUDGE_COOLDOWN_MS);
+          }
+          throw err;
+        }
+        try {
+          return parseJudgeOutput(raw);
+        } catch (parseErr) {
+          // Unparseable output is worth one try on the next judge model.
+          throw new ProviderError({ kind: 'empty', provider: m.provider, modelId: m.modelId, message: `Judge output unusable: ${parseErr.message}` });
+        }
+      },
+      {
+        msUntilAvailable: judgeMsUntilAvailable,
+        maxAttempts: rest.length + 1,
+        ordered: true, // strongest judge first
+        onSwitch: (from, to, err) => console.warn(`[judge] ${from.name} failed (${err.message}). Trying ${to.name}.`),
       }
+    );
 
-      const hasCode = text.includes("```");
-      const hasBullets = /(?:^|\n)\s*[-*•\d]\.?\s+/m.test(text);
-      const hasStructure = text.includes("\n\n") || hasBullets || hasCode;
-      const hasReasoningWords = /\b(because|therefore|since|step|first|second|conclude|result|thus)\b/i.test(text);
-
-      // Formatting score (1-10)
-      let formatting = 6 + (hasStructure ? 2 : 0) + (hasCode ? 1 : 0) + (hasBullets ? 1 : 0);
-      formatting = Math.min(10, Math.max(4, formatting));
-
-      // Logic score (1-10)
-      let logic = 6 + (hasReasoningWords ? 2 : 0) + (len > 80 ? 1 : 0) + (len > 250 ? 1 : 0);
-      logic = Math.min(10, Math.max(4, logic));
-
-      // Conciseness score (1-10)
-      let conciseness = 8;
-      if (len > 1200) conciseness = 6;
-      else if (len > 600) conciseness = 7;
-      else if (len < 40) conciseness = 5;
-
-      // Accuracy score (1-10)
-      let accuracy = 7 + (len > 100 ? 1 : 0) + (hasReasoningWords ? 1 : 0);
-      accuracy = Math.min(10, Math.max(5, accuracy));
-
-      const overallScore = Math.round(((accuracy + formatting + logic + conciseness) / 4) * 100) / 100;
-      return { accuracy, formatting, logic, conciseness, overallScore };
-    };
-
-    const scoreA = evalText(textA, lenA, isErrA);
-    const scoreB = evalText(textB, lenB, isErrB);
-
-    let verdict = "TIE";
-    if (scoreA.overallScore > scoreB.overallScore) verdict = "A";
-    else if (scoreB.overallScore > scoreA.overallScore) verdict = "B";
-
-    return {
-      modelA: scoreA,
-      modelB: scoreB,
-      verdict,
-      reasoning: `Deterministic Heuristic Evaluation: ${
-        verdict === 'TIE' 
-          ? 'Both models provided balanced, well-structured completions' 
-          : `Model ${verdict} demonstrated higher structural quality, clarity, and reasoning completeness.`
-      }`
-    };
+    const evaluation = { ...result, judgeModel: model.name };
+    remember(key, evaluation);
+    return evaluation;
+  } catch (err) {
+    console.warn(`[judge] unavailable: ${err.message}`);
+    throw new ApiError(503, 'AI Judge is unavailable right now (all judge models are rate-limited or failing). Please try again later.');
   }
 }

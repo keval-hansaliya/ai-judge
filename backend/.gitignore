@@ -4,3 +4,5 @@ node_modules
 
 /src/generated/prisma
 AI-Judge-Backend-MVP-Plan.md
+# Recorded AI responses (AI_CACHE=readwrite)
+.cache/

@@ -43,6 +43,9 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    throw new ApiError(401, error?.message || "Invalid access token");
+    if (error instanceof ApiError) throw error;
+    // Don't echo jsonwebtoken's internal messages ("jwt malformed", "invalid signature", ...).
+    const expired = error?.name === 'TokenExpiredError';
+    throw new ApiError(401, expired ? "Session expired, please log in again" : "Invalid access token");
   }
 });

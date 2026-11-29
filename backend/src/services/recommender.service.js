@@ -1,5 +1,6 @@
 import { prisma } from '../config/db.js';
 import { FREE_MODELS } from '../config/freeModels.js';
+import { activeModelsWhere } from './modelCatalog.js';
 import { generateResponse } from './ai.service.js';
 
 const RECOMMENDER_SYSTEM_PROMPT = `You are the AI Model Matchmaker for LM Arena (AI Judge).
@@ -133,6 +134,7 @@ export async function recommendModelForUseCase({ useCase, priority = 'balanced' 
 
   // 1. Fetch live models from database to incorporate current Elo ratings
   const dbModels = await prisma.model.findMany({
+    where: activeModelsWhere(),
     select: {
       id: true,
       name: true,
@@ -234,7 +236,7 @@ Analyze the workload requirements and return the recommendation JSON.`;
           parsed.valueRecommendation.provider = valueMatched.provider;
         }
 
-        return parsed;
+        return { ...parsed, source: 'llm' };
       }
     }
   } catch (llmErr) {
@@ -263,5 +265,6 @@ Analyze the workload requirements and return the recommendation JSON.`;
     fallback.valueRecommendation.provider = valueDb.provider;
   }
 
-  return fallback;
+  // Labelled so the UI can show it is a rule-based suggestion, not an LLM answer.
+  return { ...fallback, source: 'heuristic' };
 }

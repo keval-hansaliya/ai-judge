@@ -4,10 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node index.js",
-    "dev": "node --experimental-strip-types --watch index.js",
-    "seed:rich": "node prisma/seedRichData.js"
+    "dev": "node --experimental-strip-types --watch-path=./src --watch-path=./index.js index.js",
+    "dev:mock": "node --experimental-strip-types --watch-path=./src --watch-path=./index.js --env-file-if-exists=.env.mock index.js",
+    "dev:ollama": "node --experimental-strip-types --watch-path=./src --watch-path=./index.js --env-file-if-exists=.env.ollama index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "seed:rich": "node prisma/seedRichData.js",
+    "audit:simulated": "node scripts/findSimulatedBattles.js",
+    "sync:models": "node prisma/syncModels.js"
   },
   "keywords": [],
   "author": "",
@@ -30,6 +35,7 @@
   },
   "devDependencies": {
     "dotenv": "^16.4.7",
-    "prisma": "^6.3.1"
+    "prisma": "^6.3.1",
+    "vitest": "^3.2.7"
   }
 }

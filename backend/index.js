@@ -10,6 +10,7 @@ import battleRouter from './src/routes/battle.routes.js';
 import leaderboardRouter from './src/routes/leaderboard.routes.js';
 import evaluationRouter from './src/routes/evaluation.routes.js';
 import { errorHandler } from './src/middlewares/errorHandler.js';
+import { getQuotaSnapshot } from './src/services/ai.service.js';
 
 const app = express();
 
@@ -24,10 +25,13 @@ app.use(helmet({
 const corsOptions = {
   origin: (origin, callback) => {
     // Allow non-browser requests (curl, server-to-server, postman) or matching allowed origins
-    if (!origin || env.ALLOWED_ORIGINS.includes(origin) || env.NODE_ENV === 'development') {
+    // Any origin is accepted only when NODE_ENV is explicitly "development". A missing NODE_ENV
+    // falls back to ALLOWED_ORIGINS (which includes the local Vite ports), so forgetting to set
+    // it on a server cannot open the API to every website.
+    if (!origin || env.ALLOWED_ORIGINS.includes(origin) || process.env.NODE_ENV === 'development') {
       callback(null, true);
     } else {
-      callback(new Error(`Origin ${origin} not allowed by CORS`));
+      callback(Object.assign(new Error(`Origin ${origin} not allowed by CORS`), { statusCode: 403 }));
     }
   },
   credentials: true,
@@ -78,9 +82,13 @@ app.get(['/health', '/api/v1/health'], async (req, res) => {
   }
 
   const activeProviders = [];
-  if (env.OPENROUTER_API_KEY) activeProviders.push('openrouter');
-  if (env.GROQ_API_KEY) activeProviders.push('groq');
-  if (env.GEMINI_API_KEY) activeProviders.push('gemini');
+  if (env.AI_MODE === 'mock') activeProviders.push('mock');
+  else if (env.AI_MODE === 'ollama') activeProviders.push('ollama');
+  else {
+    if (env.OPENROUTER_API_KEY) activeProviders.push('openrouter');
+    if (env.GROQ_API_KEY) activeProviders.push('groq');
+    if (env.GEMINI_API_KEY) activeProviders.push('gemini');
+  }
 
   res.status(dbStatus === "connected" ? 200 : 503).json(
     new ApiResponse(
@@ -91,7 +99,11 @@ app.get(['/health', '/api/v1/health'], async (req, res) => {
         timestamp: new Date().toISOString(),
         environment: env.NODE_ENV,
         database: dbStatus,
-        configuredProviders: activeProviders
+        configuredProviders: activeProviders,
+        aiMode: env.AI_MODE,
+        aiCache: env.AI_CACHE,
+        // Models cooling down after a rate limit: { "groq:model-id": secondsLeft }
+        rateLimitedModels: getQuotaSnapshot()
       },
       dbStatus === "connected" ? "Service is healthy" : "Service degraded"
     )
@@ -111,6 +123,11 @@ app.use('/api/v1/battles', battleRouter);
 app.use('/api/v1/leaderboard', leaderboardRouter);
 app.use('/api/v1/evaluations', evaluationRouter);
 
+// Unknown routes get the same JSON shape as every other error (not Express's HTML page).
+app.use((req, res) => {
+  res.status(404).json({ statusCode: 404, success: false, message: `Route not found: ${req.method} ${req.path}`, errors: [] });
+});
+
 // 7. Centralized Error Handler (must be registered last)
 app.use(errorHandler);
 
@@ -118,6 +135,7 @@ app.use(errorHandler);
 const PORT = env.PORT || 3000;
 const server = app.listen(PORT, () => {
   console.log(`\n🚀 LM Arena Backend listening on port ${PORT} [${env.NODE_ENV} mode]`);
+  console.log(`   AI mode: ${env.AI_MODE}${env.AI_CACHE !== 'off' ? ` (cache: ${env.AI_CACHE})` : ''}`);
   console.log(`   Health check available at http://localhost:${PORT}/health\n`);
 });
 
