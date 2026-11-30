@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button, Notice } from '../ui/kit.jsx';
+import { GoogleSignInButton } from './GoogleSignInButton.jsx';
 import s from './AuthDialog.module.css';
 
 /** Sign in / create account, in a native <dialog> (focus trap and Escape handled by the browser). */
-export function AuthDialog({ open, mode: initialMode = 'login', onClose, onLogin, onRegister }) {
+export function AuthDialog({ open, mode: initialMode = 'login', onClose, onLogin, onRegister, onGoogle }) {
   const ref = useRef(null);
   const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState(null);
@@ -39,7 +40,21 @@ export function AuthDialog({ open, mode: initialMode = 'login', onClose, onLogin
     }
   };
 
+  const google = async (credential) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onGoogle(credential);
+      onClose();
+    } catch (err) {
+      setError(err.message || 'Google sign-in did not work. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const isLogin = mode === 'login';
+  const showGoogle = open && Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID && onGoogle);
   return (
     <dialog ref={ref} className={s.dialog} onClose={onClose} aria-labelledby="auth-title">
       <form className={s.form} onSubmit={submit}>
@@ -54,6 +69,13 @@ export function AuthDialog({ open, mode: initialMode = 'login', onClose, onLogin
             ? 'Your battles and votes are kept under your account.'
             : 'You can vote without an account. An account keeps your battle history across devices.'}
         </p>
+
+        {showGoogle && (
+          <>
+            <GoogleSignInButton mode={mode} onCredential={google} onError={(err) => setError(err.message)} />
+            <div className={s.divider} role="separator"><span>or use email</span></div>
+          </>
+        )}
 
         {!isLogin && (
           <div className={s.field}>

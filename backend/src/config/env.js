@@ -36,6 +36,8 @@ export const env = {
   GROQ_API_KEY: process.env.GROQ_API_KEY,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   PORT: process.env.PORT,
+  // Optional: OAuth 2.0 Web client ID from Google Cloud Console. Google sign-in is off without it.
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID?.trim() || null,
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim())
     : ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:3000']

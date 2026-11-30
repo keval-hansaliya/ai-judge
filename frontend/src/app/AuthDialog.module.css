@@ -47,3 +47,11 @@
   color: var(--sample-a); font-weight: 600;
   text-decoration: underline; text-underline-offset: 0.2em;
 }
+
+.divider {
+  display: flex; align-items: center; gap: var(--space-3);
+  color: var(--graphite); font-size: var(--text-xs);
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--rule-strong);
+}

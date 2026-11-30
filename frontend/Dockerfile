@@ -15,6 +15,10 @@ COPY . .
 ARG VITE_API_BASE=/api/v1
 ENV VITE_API_BASE=$VITE_API_BASE
 
+# OAuth client ID for the Sign in with Google button (public, safe to bake into the bundle)
+ARG VITE_GOOGLE_CLIENT_ID=
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+
 RUN npm run build
 
 # Stage 2: Serve with Nginx Alpine

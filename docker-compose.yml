@@ -15,6 +15,7 @@ services:
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
       - GROQ_API_KEY=${GROQ_API_KEY}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - ALLOWED_ORIGINS=http://localhost,http://localhost:80,http://localhost:5173
     ports:
       - "3000:3000"
@@ -30,6 +31,7 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_API_BASE=/api/v1
+        - VITE_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
     restart: always
     ports:
       - "80:80"

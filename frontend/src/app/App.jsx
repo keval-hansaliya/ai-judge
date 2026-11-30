@@ -44,7 +44,7 @@ function NotFound() {
 
 export default function App() {
   const status = useSystemStatus();
-  const { user, isGuest, isAuthModalOpen, authMode, openAuthModal, closeAuthModal, login, register, logout } = useAuth();
+  const { user, isGuest, isAuthModalOpen, authMode, openAuthModal, closeAuthModal, login, register, loginWithGoogle, logout } = useAuth();
 
   return (
     <>
@@ -71,6 +71,7 @@ export default function App() {
         onClose={closeAuthModal}
         onLogin={login}
         onRegister={register}
+        onGoogle={loginWithGoogle}
       />
       <ToastContainer />
     </>

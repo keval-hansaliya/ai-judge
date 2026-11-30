@@ -143,6 +143,31 @@ export async function registerUser({ name, email, password }) {
 }
 
 /**
+ * Sign in with the ID token from Google Identity Services. The current guest token, if any, is
+ * sent along so the backend can move that guest's battles to the signed-in account.
+ */
+export async function googleLoginUser(credential) {
+  const res = await fetch(`${API_BASE}/auth/google`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+    },
+    body: JSON.stringify({ credential })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Google sign-in failed');
+  }
+
+  if (data?.data?.token) {
+    setAuthToken(data.data.token);
+  }
+  return data.data;
+}
+
+/**
  * Log out user from current session
  */
 export async function logoutUser() {

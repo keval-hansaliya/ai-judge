@@ -17,6 +17,7 @@ export function RankRangeChart({ models }) {
   const ticks = [1, 5, 10, 15, 20, 25, 30, 35].filter((t) => t <= maxRank);
   const h = top + models.length * rowH + 30;
   return (
+    <div className={s.chartScroll} tabIndex={0} role="group" aria-label="Rank range of each model under Elo with shuffled vote order versus Bradley–Terry">
     <svg viewBox={`0 0 ${W} ${h}`} className={s.svg} role="img" aria-label="Rank range of each model under Elo with shuffled vote order versus Bradley–Terry">
       {ticks.map((t) => (
         <g key={t}>
@@ -40,6 +41,7 @@ export function RankRangeChart({ models }) {
         );
       })}
     </svg>
+    </div>
   );
 }
 
@@ -56,6 +58,7 @@ export function VotesNeededChart({ curve, current }) {
   const line = (key) => curve.map((c, i) => `${i ? 'L' : 'M'}${x(c.votes)},${y(c[key])}`).join(' ');
   const yTicks = [-0.4, 0, 0.5, 0.85, 1];
   return (
+    <div className={s.chartScroll} tabIndex={0} role="group" aria-label="Rank correlation with the full ranking versus number of votes">
     <svg viewBox={`0 0 ${W} ${h}`} className={s.svg} role="img" aria-label="Rank correlation with the full ranking versus number of votes">
       {yTicks.map((t) => (
         <g key={t}>
@@ -93,6 +96,7 @@ export function VotesNeededChart({ curve, current }) {
         );
       })()}
     </svg>
+    </div>
   );
 }
 
@@ -103,6 +107,7 @@ export function AgreementBars({ rows }) {
   const h = rows.length * rowH + 10;
   const x = (v) => left + v * (W - left - 70);
   return (
+    <div className={s.chartScroll} tabIndex={0} role="group" aria-label="Agreement rates, ties excluded">
     <svg viewBox={`0 0 ${W} ${h}`} className={s.svg} role="img" aria-label="Agreement rates, ties excluded">
       {[0.5, 1].map((t) => <line key={t} x1={x(t)} x2={x(t)} y1={0} y2={h - 6} className={s.grid} />)}
       {rows.map((r, i) => {
@@ -118,6 +123,7 @@ export function AgreementBars({ rows }) {
         );
       })}
     </svg>
+    </div>
   );
 }
 
@@ -131,7 +137,9 @@ export function ScatterChart({ points }) {
   const yr = [Math.min(...ysV) - 30, Math.max(...ysV) + 30];
   const x = (v) => pad.l + ((v - xr[0]) / (xr[1] - xr[0])) * (W - pad.l - pad.r);
   const y = (v) => pad.t + (1 - (v - yr[0]) / (yr[1] - yr[0])) * (h - pad.t - pad.b);
+  const labels = placeLabels(points.map((p) => ({ key: p.name, text: p.short, cx: x(p.lm), cy: y(p.ours) })));
   return (
+    <div className={s.chartScroll} tabIndex={0} role="group" aria-label="This arena's rating against LMArena's rating">
     <svg viewBox={`0 0 ${W} ${h}`} className={s.svg} role="img" aria-label="This arena's rating against LMArena's rating">
       <line x1={pad.l} x2={W - pad.r} y1={h - pad.b} y2={h - pad.b} className={s.axis} />
       <line x1={pad.l} x2={pad.l} y1={pad.t} y2={h - pad.b} className={s.axis} />
@@ -143,9 +151,42 @@ export function ScatterChart({ points }) {
           <circle cx={x(p.lm)} cy={y(p.ours)} r={14} className={s.hit}>
             <title>{`${p.name}: ${p.ours} here, ${p.lm} on LMArena`}</title>
           </circle>
-          <text x={x(p.lm) + 9} y={y(p.ours) + 4} className={s.pointLabel}>{p.short}</text>
+          <text x={labels[p.name].x} y={labels[p.name].y} textAnchor={labels[p.name].anchor} className={s.pointLabel}>{p.short}</text>
         </g>
       ))}
     </svg>
+    </div>
   );
+}
+
+/**
+ * Direct labels for scatter points. Each label tries a few spots around its own dot (right, left,
+ * below, above) and takes the first that stays inside the chart and clears every dot and every label
+ * already placed. Widths are estimated (12px text, about 6.6px a character), close enough to keep
+ * labels apart.
+ */
+function placeLabels(items) {
+  const h = 14; // label box height
+  const dotR = 8;
+  const boxes = [];
+  const out = {};
+  const clear = (b, self) =>
+    b.x0 >= 0 && b.x1 <= W &&
+    !boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) &&
+    !items.some((d) => d !== self && d.cx + dotR > b.x0 && d.cx - dotR < b.x1 && d.cy + dotR > b.y0 && d.cy - dotR < b.y1);
+  for (const it of [...items].sort((a, b) => a.cy - b.cy || a.cx - b.cx)) {
+    const w = it.text.length * 6.6;
+    const spots = [
+      { x0: it.cx + 9, base: it.cy + 4 },
+      { x0: it.cx - 9 - w, base: it.cy + 4 },
+      { x0: it.cx - w / 2, base: it.cy + 20 },
+      { x0: it.cx - w / 2, base: it.cy - 12 },
+      { x0: it.cx + 9, base: it.cy + 19 },
+      { x0: it.cx - 9 - w, base: it.cy + 19 },
+    ].map((s) => ({ ...s, x1: s.x0 + w, y0: s.base - h + 3, y1: s.base + 3 }));
+    const pick = spots.find((s) => clear(s, it)) ?? spots[0];
+    boxes.push(pick);
+    out[it.key] = { x: pick.x0, y: pick.base, anchor: 'start' };
+  }
+  return out;
 }

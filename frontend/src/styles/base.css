@@ -66,7 +66,7 @@ code, pre, kbd, samp { font-family: var(--font-code); }
   border-radius: var(--radius-control);
 }
 
-::selection { background: rgb(123 147 255 / 0.35); color: var(--ink-strong); }
+::selection { background: rgb(110 162 255 / 0.32); color: var(--ink-strong); }
 
 html { scrollbar-color: var(--raised-2) var(--void); accent-color: var(--sample-a); }
 input, textarea { caret-color: var(--sample-a); }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getCurrentUser, loginUser, registerUser, logoutUser, ensureAuth } from '../api.js';
+import { getCurrentUser, loginUser, registerUser, googleLoginUser, logoutUser, ensureAuth } from '../api.js';
 import { addToast } from '../ui/toastStore.js';
 
 export function useAuth() {
@@ -50,6 +50,18 @@ export function useAuth() {
     return data;
   };
 
+  const loginWithGoogle = async (credential) => {
+    const data = await googleLoginUser(credential);
+    setUser({ ...data.user, isGuest: false });
+    setIsAuthModalOpen(false);
+    const who = data.user.name || data.user.email;
+    const kept = data.adoptedBattles > 0
+      ? ` ${data.adoptedBattles} battle${data.adoptedBattles === 1 ? '' : 's'} from this session moved to your account.`
+      : '';
+    addToast(`${data.created ? 'Account created. ' : ''}Signed in as ${who}.${kept}`, 'success');
+    return data;
+  };
+
   // Logout handler
   const logout = async () => {
     try {
@@ -85,6 +97,7 @@ export function useAuth() {
     closeAuthModal,
     login,
     register,
+    loginWithGoogle,
     logout,
     refreshUser: checkAuth
   };

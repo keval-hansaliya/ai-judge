@@ -35,7 +35,10 @@
 .emptyChart { padding: var(--space-6) 0; color: var(--graphite); text-align: center; }
 
 /* SVG */
-.svg { width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
+/* Charts keep a legible minimum width; on phones the frame scrolls sideways instead of shrinking the
+   text to a few pixels. Each chart also has a "Show the numbers" table. */
+.chartScroll { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
 .grid { stroke: var(--rule); stroke-width: 1; }
 .axis { stroke: var(--rule-strong); stroke-width: 1; }
 .target { stroke: var(--win); stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -66,4 +69,5 @@
   .findingText { position: static; }
   .figure { padding: var(--space-3); }
   .stats { grid-template-columns: 1fr; }
+  .svg { min-width: 600px; }
 }
