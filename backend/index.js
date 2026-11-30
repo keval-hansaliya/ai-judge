@@ -24,11 +24,15 @@ app.use(helmet({
 // 2. Production CORS Configuration
 const corsOptions = {
   origin: (origin, callback) => {
+    // Normalize incoming origin by trimming and removing trailing slash
+    const normalizedOrigin = origin ? origin.trim().replace(/\/+$/, '') : origin;
+
     // Allow non-browser requests (curl, server-to-server, postman) or matching allowed origins
-    // Any origin is accepted only when NODE_ENV is explicitly "development". A missing NODE_ENV
-    // falls back to ALLOWED_ORIGINS (which includes the local Vite ports), so forgetting to set
-    // it on a server cannot open the API to every website.
-    if (!origin || env.ALLOWED_ORIGINS.includes(origin) || process.env.NODE_ENV === 'development') {
+    const isAllowed = !origin || 
+      env.ALLOWED_ORIGINS.includes(normalizedOrigin) || 
+      (env.NODE_ENV === 'development' && /^http:\/\/localhost(:\d+)?$/.test(normalizedOrigin));
+
+    if (isAllowed) {
       callback(null, true);
     } else {
       callback(Object.assign(new Error(`Origin ${origin} not allowed by CORS`), { statusCode: 403 }));
@@ -39,6 +43,7 @@ const corsOptions = {
   allowedHeaders: ['Content-Type', 'Authorization']
 };
 app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // 3. Body Parsers with Safe Limits
 app.use(express.json({ limit: '2mb' }));
@@ -56,7 +61,7 @@ const globalLimiter = rateLimit({
     message: "Too many requests from this IP, please try again after 15 minutes."
   }
 });
-app.use('/api/', globalLimiter);
+app.use(['/api', '/api/v1'], globalLimiter);
 
 // Specific stricter limit for auth routes to prevent brute-force attacks
 const authLimiter = rateLimit({
@@ -70,7 +75,7 @@ const authLimiter = rateLimit({
     message: "Too many authentication attempts, please try again after 15 minutes."
   }
 });
-app.use('/api/v1/auth', authLimiter);
+app.use(['/api/v1/auth', '/auth'], authLimiter);
 
 // 5. Health Check & Diagnostics Endpoint
 app.get(['/health', '/api/v1/health'], async (req, res) => {
@@ -113,15 +118,15 @@ app.get(['/health', '/api/v1/health'], async (req, res) => {
 // Root welcome endpoint
 app.get('/', (req, res) => {
   res.status(200).json(
-    new ApiResponse(200, null, "LM Arena — AI Judge API is up and running")
+    new ApiResponse(200, null, "AI Judge API is up and running")
   );
 });
 
-// 6. Application Routes
-app.use('/api/v1/auth', authRouter);
-app.use('/api/v1/battles', battleRouter);
-app.use('/api/v1/leaderboard', leaderboardRouter);
-app.use('/api/v1/evaluations', evaluationRouter);
+// 6. Application Routes (supports both /api/v1 prefix and root paths)
+app.use(['/api/v1/auth', '/auth'], authRouter);
+app.use(['/api/v1/battles', '/battles'], battleRouter);
+app.use(['/api/v1/leaderboard', '/leaderboard'], leaderboardRouter);
+app.use(['/api/v1/evaluations', '/evaluations'], evaluationRouter);
 
 // Unknown routes get the same JSON shape as every other error (not Express's HTML page).
 app.use((req, res) => {
@@ -134,7 +139,7 @@ app.use(errorHandler);
 // 8. Server Startup & Graceful Shutdown
 const PORT = env.PORT || 3000;
 const server = app.listen(PORT, () => {
-  console.log(`\n🚀 LM Arena Backend listening on port ${PORT} [${env.NODE_ENV} mode]`);
+  console.log(`\n🚀 AI Judge Backend listening on port ${PORT} [${env.NODE_ENV} mode]`);
   console.log(`   AI mode: ${env.AI_MODE}${env.AI_CACHE !== 'off' ? ` (cache: ${env.AI_CACHE})` : ''}`);
   console.log(`   Health check available at http://localhost:${PORT}/health\n`);
 });

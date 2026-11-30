@@ -39,6 +39,6 @@ export const env = {
   // Optional: OAuth 2.0 Web client ID from Google Cloud Console. Google sign-in is off without it.
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID?.trim() || null,
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim())
+    ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '')).filter(Boolean)
     : ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:3000']
 };
